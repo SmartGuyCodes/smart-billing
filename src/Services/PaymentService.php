@@ -3,6 +3,7 @@
 namespace SmartGuyCodes\Billing\Services;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use SmartGuyCodes\Billing\Events\PaymentCompleted;
 use SmartGuyCodes\Billing\Events\PaymentFailed;
 use SmartGuyCodes\Billing\Events\PaymentInitiated;
@@ -79,36 +80,73 @@ class PaymentService
         $driverInstance = $this->manager->driver($driver);
         $result = $driverInstance->handleCallback($payload);
 
-        // Find the transaction by checkout_request_id or gateway_ref
-        $transaction = BillingTransaction::where('checkout_request_id', $result->reference)
-            ->orWhere('gateway_ref', $result->gatewayRef)
-            ->first();
-
-        if (!$transaction) {
-            return $result; // Unknown transaction — log and ignore
+        if (! $result->isCompleted() && ! $result->isFailed()) {
+            return $result;
         }
 
-        if ($result->isCompleted()) {
-            $transaction->markCompleted($result->gatewayRef ?? '', $result->raw);
+        // Lock the row so a retried callback arriving at the same time waits,
+        // then sees the transaction is no longer pending and does nothing.
+        $transaction = DB::transaction(function () use ($result) {
+            $transaction = $this->findCallbackTransaction($result);
 
-            // Mark invoice paid if linked
-            if ($transaction->invoice_id) {
-                BillingInvoice::find($transaction->invoice_id)?->markPaid($transaction);
+            // Unknown, or already settled by an earlier delivery of this callback.
+            if (! $transaction || ! $transaction->isPending()) {
+                return null;
             }
 
-            // Renew subscription if linked
-            if ($transaction->subscription_id) {
-                $transaction->subscription?->renew();
+            if ($result->isCompleted()) {
+                $transaction->markCompleted($result->gatewayRef ?? '', $result->raw);
+
+                if ($transaction->invoice_id) {
+                    BillingInvoice::find($transaction->invoice_id)?->markPaid($transaction);
+                }
+
+                if ($transaction->subscription_id) {
+                    $transaction->subscription?->renew();
+                }
+            } else {
+                $transaction->markFailed($result->message ?? 'Payment failed', $result->raw);
             }
 
-            event(new PaymentCompleted($transaction, $result));
+            return $transaction;
+        });
 
-        } elseif ($result->isFailed()) {
-            $transaction->markFailed($result->message ?? 'Payment failed', $result->raw);
-            event(new PaymentFailed($transaction, $result));
+        if ($transaction) {
+            event($result->isCompleted()
+                ? new PaymentCompleted($transaction, $result)
+                : new PaymentFailed($transaction, $result));
         }
 
         return $result;
+    }
+
+    /**
+     * Find the transaction a callback belongs to, locked for update.
+     *
+     * Each identifier is matched only when the callback actually carries it:
+     * comparing against null would match any row with that column empty.
+     */
+    protected function findCallbackTransaction(PaymentResult $result): ?BillingTransaction
+    {
+        $checkoutRequestId = $result->checkoutRequestId ?? $result->reference;
+
+        if (filled($checkoutRequestId)) {
+            $transaction = BillingTransaction::where('checkout_request_id', $checkoutRequestId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($transaction) {
+                return $transaction;
+            }
+        }
+
+        if (filled($result->gatewayRef)) {
+            return BillingTransaction::where('gateway_ref', $result->gatewayRef)
+                ->lockForUpdate()
+                ->first();
+        }
+
+        return null;
     }
 
     /**
