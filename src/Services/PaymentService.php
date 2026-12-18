@@ -113,6 +113,7 @@ class PaymentService
                 }
             } else {
                 $transaction->markFailed($result->message ?? 'Payment failed', $result->raw);
+                $this->markSubscriptionPastDue($transaction);
             }
 
             return $transaction;
@@ -125,6 +126,30 @@ class PaymentService
         }
 
         return $result;
+    }
+
+    /**
+     * Hand a subscription whose renewal payment failed over to dunning.
+     *
+     * Only when its period has ended: a failed payment made mid-period (an
+     * early or optional one) must not cut off time the customer already has.
+     * A subscription already past_due is in dunning, which tracks its own
+     * attempts, so it is left alone.
+     */
+    protected function markSubscriptionPastDue(BillingTransaction $transaction): void
+    {
+        $subscription = $transaction->subscription;
+
+        if (! $subscription
+            || ! in_array($subscription->status, ['active', 'trialing'], true)
+            || $subscription->current_period_end?->isFuture()) {
+            return;
+        }
+
+        $subscription->update([
+            'status'         => 'past_due',
+            'last_failed_at' => now(),
+        ]);
     }
 
     /**
