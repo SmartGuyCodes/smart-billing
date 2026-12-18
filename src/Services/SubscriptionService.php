@@ -16,7 +16,7 @@
          */
         public function subscribe(Model $billable, BillingPlan|int|string $plan, array $options = []): BillingSubscription
         {
-            $plan = $plan instanceof BillingPlan ? $plan : BillingPlan::findOrFail($plan);
+            $plan = BillingPlan::resolve($plan);
 
             $trialDays = $options['trial_days'] ?? $plan->trial_days ?? 0;
             $now       = now();
@@ -51,9 +51,9 @@
         /**
          * Change a subscription's plan.
          */
-        public function changePlan(BillingSubscription $subscription, BillingPlan|int $newPlan): BillingSubscription
+        public function changePlan(BillingSubscription $subscription, BillingPlan|int|string $newPlan): BillingSubscription
         {
-            $plan = $newPlan instanceof BillingPlan ? $newPlan : BillingPlan::findOrFail($newPlan);
+            $plan = BillingPlan::resolve($newPlan);
 
             $subscription->update(['plan_id' => $plan->id]);
             $subscription->refresh();

@@ -54,12 +54,21 @@ trait Billable
             ->first();
     }
 
-    public function subscribedTo(BillingPlan|int $plan): bool
+    /**
+     * Whether this billable has an active or trialing subscription to a plan,
+     * given as a model, an id or a slug.
+     */
+    public function subscribedTo(BillingPlan|int|string $plan): bool
     {
-        $planId = $plan instanceof BillingPlan ? $plan->id : $plan;
+        $bySlug = is_string($plan) && ! ctype_digit($plan);
+
         return $this->billingSubscriptions()
-            ->where('plan_id', $planId)
             ->whereIn('status', ['active', 'trialing'])
+            ->when(
+                $bySlug,
+                fn ($query) => $query->whereHas('plan', fn ($plans) => $plans->where('slug', $plan)),
+                fn ($query) => $query->where('plan_id', $plan instanceof BillingPlan ? $plan->id : (int) $plan),
+            )
             ->exists();
     }
 
@@ -81,7 +90,7 @@ trait Billable
     // Actions
     // -------------------------------------------------------------------------
 
-    public function subscribeTo(BillingPlan|int $plan, array $options = []): BillingSubscription
+    public function subscribeTo(BillingPlan|int|string $plan, array $options = []): BillingSubscription
     {
         return app(SubscriptionService::class)->subscribe($this, $plan, $options);
     }
