@@ -4,6 +4,10 @@ All notable changes to Smart Billing are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- `ROADMAP.md`: the plan from 0.1.0 to 1.0, the decisions still open, and ideas for later. `docs/index.md` links to it instead of keeping its own list of future plans.
+
 ## [0.1.0] – 2026-12-18
 
 The first tagged release. It covers all development since the project started in April 2026.

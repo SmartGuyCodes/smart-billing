@@ -10,6 +10,9 @@ Everyone taking part in the project is expected to follow the [Code of Conduct](
 
 ## Reporting a bug or asking for a feature
 
+Check the [Roadmap](ROADMAP.md) first: your idea may already be planned, and items there are good places to start contributing.
+
+
 Open an issue with:
 
 - what you did (code, request payload, or command)

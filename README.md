@@ -79,7 +79,7 @@ Listen for `PaymentCompleted`, `SubscriptionRenewed`, `SubscriptionSuspended` an
 
 ## Status
 
-Payments, renewals, trials and dunning are covered by the test suite. Some things aren't done yet, most importantly verifying M-Pesa webhooks: until that's added, restrict the webhook routes to Safaricom's IP addresses. [Known Limitations](docs/known-limitations.md) lists everything that's still open.
+Payments, renewals, trials and dunning are covered by the test suite. Some things aren't done yet, most importantly verifying M-Pesa webhooks: until that's added, restrict the webhook routes to Safaricom's IP addresses. [Known Limitations](docs/known-limitations.md) lists everything that's still open, and the [Roadmap](ROADMAP.md) shows what's planned for each release up to 1.0.
 
 ## Contributing
 
