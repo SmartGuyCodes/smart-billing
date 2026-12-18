@@ -1,6 +1,6 @@
 # Known Limitations
 
-This page lists what Smart Billing doesn't do yet, or doesn't do safely yet, so you can decide whether it fits your app and what to add yourself. Items are removed when they're fixed, and the fix is noted in the [Changelog](./changelog.md).
+This page lists what Smart Billing doesn't do yet, or doesn't do safely yet, so you can decide whether it fits your app and what to add yourself. Items are removed when they're fixed, and the fix is noted in the [Changelog](./changelog.md). The [Roadmap](../ROADMAP.md) shows which release each one is planned for.
 
 *Last reviewed: 2026-12-18.*
 
