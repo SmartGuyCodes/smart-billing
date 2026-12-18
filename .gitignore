@@ -34,3 +34,6 @@ npm-debug.log
 
 # Claude Code
 .claude/
+
+# Testing
+/.phpunit.cache
