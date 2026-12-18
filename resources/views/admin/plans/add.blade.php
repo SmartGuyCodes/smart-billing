@@ -45,7 +45,7 @@
     .step.active .step-num {
         background:var(--accent);
         border-color:var(--accent);
-        color:#000;
+        color:var(--on-accent);
     }
 
     .step.done .step-num {
@@ -101,7 +101,7 @@
         content:'✓';
         position:absolute; top:10px; right:12px;
         width:20px; height:20px;
-        background:var(--accent); color:#000;
+        background:var(--accent); color:var(--on-accent);
         border-radius:50%; font-size:11px; font-weight:700;
         display:flex; align-items:center; justify-content:center;
     }
@@ -198,7 +198,7 @@
         background:var(--text-muted); border-radius:50%; transition:transform .2s, background .2s;
     }
     .toggle-switch input:checked + .toggle-track { background:var(--accent); }
-    .toggle-switch input:checked + .toggle-track::after { transform:translateX(18px); background:#000; }
+    .toggle-switch input:checked + .toggle-track::after { transform:translateX(18px); background:var(--on-accent); }
 
     @media (max-width:680px) {
         .template-grid { grid-template-columns:1fr 1fr; }

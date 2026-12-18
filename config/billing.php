@@ -182,6 +182,9 @@ return [
         'prefix'     => getenv('BILLING_DASHBOARD_PATH') ?: 'billing-admin',
         'middleware' => explode(',', getenv('BILLING_DASHBOARD_MIDDLEWARE') ?: 'web,auth,billing.admin'),
         'per_page'   => 25,
+        // Starting theme: system (follow the OS) | dark | light. Each admin's
+        // own choice from the top-bar switch is kept in their browser.
+        'theme'      => getenv('BILLING_DASHBOARD_THEME') ?: 'system',
     ],
 
     /*

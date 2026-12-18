@@ -42,6 +42,10 @@ The Smart Billing package was developed to address the need for a robust, develo
 
 ## [Unreleased]
 
+### Added
+
+- Admin UI: light theme with a dark/light switch in the top bar. The starting theme comes from `billing.admin.theme` (`BILLING_DASHBOARD_THEME`: `system`, `dark` or `light`; `system` follows the OS) until the admin picks one, which is remembered in the browser (`localStorage` key `billing-admin-theme`).
+
 - Planned features include support for additional payment gateways, advanced analytics, and multi-currency billing.
 
 ---

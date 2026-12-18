@@ -23,6 +23,7 @@ Update your `.env` file with any required credentials or settings. For example:
     BILLING_DASHBOARD_ENABLED=true
     BILLING_DASHBOARD_PATH=/billing
     BILLING_DASHBOARD_MIDDLEWARE=web,auth
+    BILLING_DASHBOARD_THEME=system      # system (follow the OS) | dark | light
     BILLING_MODEL=
     BILLING_DRIVER=mpesa
     BILLING_CURRENCY=KES

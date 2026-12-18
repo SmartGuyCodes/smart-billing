@@ -29,14 +29,14 @@ Zero plumbing. Define your plans, configure M-Pesa, and your billing loop is sor
         │   └── Support/PaymentResult.php       # Typed result value object
         ├── config/billing.php                  # All configurable — driver, dunning, reminders
         ├── database/migrations/                # 6 tables created in one migration
-        ├── resources/views/admin/              # Dark-themed admin UI — dashboard, all CRUD
+        ├── resources/views/admin/              # Admin UI (dark/light themes) — dashboard, all CRUD
         └── routes/web.php + api.php
 ```
 
 - **Drivers**: M-Pesa (Daraja) out of the box, with a simple interface to add Stripe, Flutterwave, etc.
 - **Transactions**: Every payment attempt is stored with a unique reference, status, and metadata
 - **Subscriptions**: Plan-based billing with trial periods, grace periods, and dunning support
-- **Admin UI**: View transactions, manage plans, and monitor subscription statuses
+- **Admin UI**: View transactions, manage plans, and monitor subscription statuses, in a dark or light theme
 - **Scheduler**: Daily commands to process renewals, send reminders, and handle dunning
 
 ---
