@@ -33,7 +33,7 @@ class DashboardController extends Controller
         $revenueChart = $this->getRevenueChart();
         $planBreakdown = BillingPlan::withCount(['subscriptions' => fn($q) => $q->active()])->get();
 
-        return view('billing::admin.dashboard', compact(
+        return view('billing::admin.dashboard.index', compact(
             'stats', 'recentTransactions', 'revenueChart', 'planBreakdown'
         ));
     }

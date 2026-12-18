@@ -3,6 +3,7 @@
 namespace SmartGuyCodes\Billing\Concerns;
 
 use SmartGuyCodes\Billing\Models\BillingInvoice;
+use SmartGuyCodes\Billing\Models\BillingPaymentMethod;
 use SmartGuyCodes\Billing\Models\BillingPlan;
 use SmartGuyCodes\Billing\Models\BillingSubscription;
 use SmartGuyCodes\Billing\Models\BillingTransaction;
@@ -34,6 +35,11 @@ trait Billable
     public function billingInvoices()
     {
         return $this->morphMany(BillingInvoice::class, 'billable');
+    }
+
+    public function billingPaymentMethods()
+    {
+        return $this->morphMany(BillingPaymentMethod::class, 'billable');
     }
 
     // -------------------------------------------------------------------------
