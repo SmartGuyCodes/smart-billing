@@ -51,6 +51,7 @@ The Smart Billing package was developed to address the need for a robust, develo
 - The single-page plan form and the template wizard link to each other.
 - A Pest + Testbench test suite.
 - Documentation: an HTTP API reference (`docs/api.md`) and a customization guide (`docs/customization.md`).
+- Documentation: a Known Limitations page (`docs/known-limitations.md`).
 
 ### Fixed
 
