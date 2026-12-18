@@ -34,6 +34,13 @@ class PaymentService
      */
     public function initiate(Model $billable, array $payload): PaymentResult
     {
+        // Mobile-money drivers charge a phone number, and for a mobile account
+        // the account number is that phone. Renewals, dunning retries and
+        // charge() only pass account_number, so fill phone in for them.
+        if (empty($payload['phone']) && ($payload['account_type'] ?? 'mobile') === 'mobile') {
+            $payload['phone'] = $payload['account_number'] ?? null;
+        }
+
         $driver  = $this->manager->driver($payload['driver'] ?? null);
         $reference = ReferenceGenerator::generate();
 

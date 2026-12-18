@@ -50,7 +50,7 @@ class ProcessRenewalsCommand extends Command
                 $result = $paymentService->initiate($billable, [
                     'amount'           => $plan->price,
                     'account_number'   => $paymentMethod->account_number,
-                    'account_type'     => $paymentMethod->account_type ?? $paymentMethod->account_type ?? 'mobile',
+                    'account_type'     => $paymentMethod->account_type ?? $paymentMethod->type ?? 'mobile',
                     'transaction_type' => 'income',
                     'description'      => "Renewal: {$plan->name} — " . now()->format('M Y'),
                     'subscription_id'  => $subscription->id,

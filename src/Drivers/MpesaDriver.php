@@ -61,7 +61,11 @@ class MpesaDriver implements PaymentDriver
     {
         $reference = ReferenceGenerator::generate('MPE');
 
-        $phone     = $this->formatPhone($payload['phone']);
+        if (empty($payload['phone'])) {
+            return PaymentResult::failed($reference, 'A phone number is required for M-Pesa payments.');
+        }
+
+        $phone     = $this->formatPhone((string) $payload['phone']);
         $amount    = (int) ceil($payload['amount']); // M-Pesa requires whole numbers
         $accountRef= $payload['account_number'] ?? $reference;
         $desc      = $payload['description'] ?? 'Payment';
