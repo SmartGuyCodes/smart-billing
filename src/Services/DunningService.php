@@ -8,6 +8,7 @@ use SmartGuyCodes\Billing\Events\SubscriptionSuspended;
 use SmartGuyCodes\Billing\Events\SubscriptionCancelled;
 use SmartGuyCodes\Billing\Models\BillingSubscription;
 use SmartGuyCodes\Billing\Models\BillingTransaction;
+use SmartGuyCodes\Billing\Support\PaymentResult;
 
 class DunningService
 {
@@ -52,33 +53,42 @@ class DunningService
             }
         }
 
-        // Find the last failed transaction to retry
-        $failedTx = BillingTransaction::where('subscription_id', $subscription->id)
-            ->failed()
-            ->latest()
-            ->first();
+        // Prefer the customer's current default payment method: they may have
+        // added or changed it since the renewal failed. Otherwise retry the
+        // details of the last failed attempt.
+        $source = $subscription->billable?->billingPaymentMethods()->where('is_default', true)->first()
+            ?? BillingTransaction::where('subscription_id', $subscription->id)
+                ->failed()
+                ->latest()
+                ->first();
 
-        if (!$failedTx) {
-            Log::warning("Dunning: No failed transaction for subscription #{$subscription->id}");
-            return;
+        $attempt = $retryCount + 1;
+
+        if ($source) {
+            Log::info("Dunning: Retrying payment for subscription #{$subscription->id}, attempt {$attempt}");
+
+            $result = $this->paymentService->initiate($subscription->billable, [
+                'amount'           => $subscription->plan->price,
+                'account_number'   => $source->account_number,
+                'account_type'     => $source->account_type ?? $source->type ?? 'mobile',
+                'transaction_type' => 'income',
+                'description'      => "Renewal retry #{$attempt} - {$subscription->plan->name}",
+                'subscription_id'  => $subscription->id,
+                'driver'           => $source->driver,
+            ]);
+        } else {
+            // Nothing to charge. Count it as a failed attempt anyway, so the
+            // subscription still reaches suspension instead of staying
+            // past_due forever.
+            Log::warning("Dunning: No payment method for subscription #{$subscription->id}, attempt {$attempt} counted as failed");
+
+            $result = PaymentResult::failed('', 'No payment method on file.');
         }
-
-        Log::info("Dunning: Retrying payment for subscription #{$subscription->id}, attempt " . ($retryCount + 1));
-
-        $result = $this->paymentService->initiate($subscription->billable, [
-            'amount'           => $subscription->plan->price,
-            'account_number'   => $failedTx->account_number,
-            'account_type'     => $failedTx->account_type,
-            'transaction_type' => 'income',
-            'description'      => "Renewal retry #" . ($retryCount + 1) . " - {$subscription->plan->name}",
-            'subscription_id'  => $subscription->id,
-            'driver'           => $failedTx->driver,
-        ]);
 
         $subscription->increment('retry_count');
         $subscription->update(['last_failed_at' => now()]);
 
-        event(new DunningAttempted($subscription, $result, $retryCount + 1));
+        event(new DunningAttempted($subscription, $result, $attempt));
     }
 
     protected function suspend(BillingSubscription $subscription): void
