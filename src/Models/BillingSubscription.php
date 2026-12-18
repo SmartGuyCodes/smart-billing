@@ -21,6 +21,8 @@
             'current_period_end'   => 'datetime',
             'cancelled_at'    => 'datetime',
             'ends_at'         => 'datetime',
+            'last_failed_at'  => 'datetime',
+            'retry_count'     => 'integer',
             'meta'            => 'array',
         ];
     

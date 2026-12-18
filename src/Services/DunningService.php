@@ -42,7 +42,9 @@ class DunningService
         // Check if it's time to retry based on last_failed_at
         $lastFailed = $subscription->last_failed_at;
         if ($lastFailed) {
-            $daysSinceFail = now()->diffInDays($lastFailed);
+            // Carbon 3 returns a signed diff (target minus caller), so measure
+            // from the past date forward to get a positive number of days.
+            $daysSinceFail = $lastFailed->diffInDays(now());
             $requiredDays  = $intervals[$retryCount] ?? 7;
 
             if ($daysSinceFail < $requiredDays) {
