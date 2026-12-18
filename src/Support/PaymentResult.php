@@ -2,8 +2,6 @@
 
 namespace SmartGuyCodes\Billing\Support;
 
-use function getenv;
-
 class PaymentResult
 {
     public function __construct(
@@ -26,7 +24,7 @@ class PaymentResult
             reference: $data['reference'],
             gatewayRef: $data['gateway_ref'] ?? null,
             amount: $data['amount'] ?? null,
-            currency: $data['currency'] ?? getenv('BILLING_CURRENCY') ?: 'KES',
+            currency: $data['currency'] ?? config('billing.currency', 'KES'),
             message: $data['message'] ?? 'Payment successful',
             raw: $data['raw'] ?? [],
             checkoutRequestId: $data['checkout_request_id'] ?? null,
@@ -41,7 +39,7 @@ class PaymentResult
             reference: $data['reference'],
             gatewayRef: $data['gateway_ref'] ?? null,
             amount: $data['amount'] ?? null,
-            currency: $data['currency'] ?? getenv('BILLING_CURRENCY') ?: 'KES',
+            currency: $data['currency'] ?? config('billing.currency', 'KES'),
             message: $data['message'] ?? 'Payment initiated, awaiting confirmation',
             raw: $data['raw'] ?? [],
             checkoutRequestId: $data['checkout_request_id'] ?? null,

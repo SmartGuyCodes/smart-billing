@@ -169,8 +169,16 @@ return [
     */
     'reference' => [
         'prefix' => getenv('BILLING_REF_PREFIX') ?: 'TXN',
-        'length' => 12,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Logging
+    |--------------------------------------------------------------------------
+    | Level for the default "billing" log channel (storage/logs/billing.log).
+    | Ignored when the app defines its own logging.channels.billing.
+    */
+    'log_level' => getenv('BILLING_LOG_LEVEL') ?: 'debug',
 
     /*
     |--------------------------------------------------------------------------
