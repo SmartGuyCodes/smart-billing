@@ -17,6 +17,8 @@
 - a REST API
 - an admin UI with dark and light themes
 
+![The Smart Billing admin dashboard in the light theme: revenue, subscription and invoice totals, revenue for the last six months, and active subscriptions by plan](screenshots/dashboard.png)
+
 ## Requirements
 
 - PHP 8.3+
