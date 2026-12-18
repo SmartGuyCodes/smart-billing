@@ -137,7 +137,7 @@ return new class extends Migration
             $table->id();
             $table->morphs('billable');
             $table->enum('type', ['mobile', 'bank', 'card'])->default('mobile');
-            $table->string('account_number');        // Masked value
+            $table->string('account_number');        // Full number: renewals and dunning charge it. Mask for display with $method->masked_account
             $table->string('label')->nullable();     // e.g. "My Safaricom"
             $table->string('driver')->default('mpesa');
             $table->boolean('is_default')->default(false);

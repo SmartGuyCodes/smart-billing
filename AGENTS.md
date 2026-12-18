@@ -38,7 +38,7 @@ Guidance for AI coding agents and contributors working on this repository.
 
 ### Known state
 
-The package boots and every admin page renders (as of 2026-12-18). Known gaps still open: logic bugs in callback matching, the renewal/dunning payloads (missing `phone`), Carbon 3 `diffInDays` sign handling in dunning, and trial-to-paid conversion. There is no test suite yet. The API requires Laravel Sanctum, which the package does not declare as a dependency. Check `git log` before assuming any of these is still open.
+As of 2026-12-18 the package boots, every admin page renders, and the payment, renewal, trial and dunning flows are covered by the Pest suite in `tests/`. Still open, by decision or for later: nothing is charged at signup (the first period is free, and cancelling then resubscribing repeats it, trials included); C2B confirmations are mapped with `BillRefNumber` as the checkout id, so they rarely match a transaction; callback amounts are not compared with the transaction amount; webhooks are not verified; `docs/api.md` and `docs/customization.md` are empty. The API requires Laravel Sanctum, which the package does not declare as a dependency. Check `git log` before assuming any of these is still open.
 
 ## Build and test commands
 
@@ -64,7 +64,7 @@ php artisan billing:install      # publishes config + migrations, migrates, opti
 - **PHP 8.3+**, PSR-12 formatting, 4-space indentation. Put no extra indentation inside `<?php` (some older files have it; fix them when you touch them).
 - **One class per file**, with the file path matching the namespace (PSR-4). Never bundle multiple classes in one file.
 - Use typed properties, return types and constructor property promotion. Mark nullable parameters explicitly (`?string $x = null`).
-- **Read configuration with `config('billing.…')`**, never `getenv()`/`env()` outside `config/billing.php`, so that `config:cache` works. Some existing code still calls `getenv()` (`ReferenceGenerator`, `PaymentResult`); migrate it when you touch it.
+- **Read configuration with `config('billing.…')`**, never `getenv()`/`env()` outside `config/billing.php`, so that `config:cache` works.
 - Look up table names via `config('billing.tables.*')` (models override `getTable()`); never hardcode them.
 - Models use `$guarded = []`, so **always validate input** before calling `create()`/`update()` with request data.
 - Keep business logic in `src/Services`. Controllers should validate, delegate and respond.
@@ -75,11 +75,11 @@ php artisan billing:install      # publishes config + migrations, migrates, opti
 
 ## Testing instructions
 
-- Tests live in `tests/Unit` and `tests/Feature` (namespace `SmartGuyCodes\Billing\Tests\`). Write them with **Pest** on **Orchestra Testbench**: create a base `TestCase` that extends `Orchestra\Testbench\TestCase` and returns `BillingServiceProvider` from `getPackageProviders()`.
-- Use the Testbench `testing` connection (SQLite in memory) and run the package migration. Define a small test `User` model with the `Billable` trait and a `users` table in the test setup.
-- **Never call Safaricom from tests.** Fake HTTP: either inject a mocked Guzzle client into `MpesaDriver`, or bind a fake `PaymentDriver` via `app('billing')->extend('fake', …)`. Use fixture payloads for STK callbacks (`Body.stkCallback` with `ResultCode` 0 and non-zero) and C2B confirmations.
+- Tests live in `tests/Unit` and `tests/Feature` (namespace `SmartGuyCodes\Billing\Tests\`), written with **Pest** on **Orchestra Testbench**. Every test uses `tests/TestCase.php` (set in `tests/Pest.php`): SQLite in memory, the package migration plus `tests/database/migrations` (`users`, `teams`), fake M-Pesa config, and a session guard named `sanctum` standing in for Sanctum.
+- Build records with the helpers in `tests/Pest.php` (`createUser`, `withPaymentMethod`, `createPlan`, `createSubscription`, `createTransaction`, `createInvoice`) and STK payloads with `stkSuccessCallback()` / `stkFailedCallback()`. `Fixtures\User` and `Fixtures\Team` are two billable types, for checking `billable_type` scoping.
+- **Never call Safaricom from tests.** `$this->fakeDriver()` swaps the `mpesa` driver for `Fixtures\FakeDriver`, which records `payloads` and answers with checkout ids `ws_CO_FAKE_<n>`; its `handleCallback()` takes `['checkout' => …, 'status' => 'completed'|'failed']`. To exercise `MpesaDriver::handleCallback` itself, keep the real driver and post the STK fixture payloads.
 - Use `Event::fake()`, `Notification::fake()` and `Carbon::setTestNow()` for events, reminders and date-based logic (renewals, dunning intervals, grace periods).
-- Priority coverage: callback → transaction matching, invoice payment and subscription renewal on success, dunning retry/suspend/cancel timing, trial handling, API authorization (users must only see their own transactions and invoices), and an admin smoke test that every admin route returns 200.
+- Add a test with every behaviour change, and check that it fails without the change. The admin smoke test in `tests/Feature/Admin/AdminPagesTest.php` renders every admin page: add new pages to its dataset.
 - Run `vendor/bin/pest` before every commit. Report failures honestly; never skip or delete a failing test to make the suite pass.
 
 ## Security considerations

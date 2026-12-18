@@ -21,6 +21,8 @@
             'current_period_end'   => 'datetime',
             'cancelled_at'    => 'datetime',
             'ends_at'         => 'datetime',
+            'last_failed_at'  => 'datetime',
+            'retry_count'     => 'integer',
             'meta'            => 'array',
         ];
     
@@ -45,9 +47,13 @@
         public function scopeTrialing($q)  { return $q->where('status', 'trialing'); }
         public function scopePastDue($q)   { return $q->where('status', 'past_due'); }
         public function scopeCancelled($q) { return $q->where('status', 'cancelled'); }
+
+        /** Subscriptions that are charged when their current period ends: paid and on trial. */
+        public function scopeRenewable($q) { return $q->whereIn('status', ['active', 'trialing']); }
+
         public function scopeExpiring($q, int $days = 7)
         {
-            return $q->active()->whereBetween('current_period_end', [now(), now()->addDays($days)]);
+            return $q->renewable()->whereBetween('current_period_end', [now(), now()->addDays($days)]);
         }
     
         // -------------------------------------------------------------------------

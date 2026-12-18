@@ -62,7 +62,7 @@
         background:var(--text-muted); border-radius:50%; transition:transform .2s, background .2s;
     }
     .toggle-switch input:checked + .toggle-track { background:var(--accent); }
-    .toggle-switch input:checked + .toggle-track::after { transform:translateX(18px); background:#000; }
+    .toggle-switch input:checked + .toggle-track::after { transform:translateX(18px); background:var(--on-accent); }
 
     /* ── Readonly slug field ── */
     .slug-readonly {

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use SmartGuyCodes\Billing\Events\PaymentCompleted;
 use SmartGuyCodes\Billing\Events\PaymentFailed;
 use SmartGuyCodes\Billing\Events\PaymentInitiated;
+use SmartGuyCodes\Billing\Events\SubscriptionRenewed;
 use SmartGuyCodes\Billing\Models\BillingInvoice;
 use SmartGuyCodes\Billing\Models\BillingTransaction;
 use SmartGuyCodes\Billing\Support\PaymentResult;
@@ -34,6 +35,13 @@ class PaymentService
      */
     public function initiate(Model $billable, array $payload): PaymentResult
     {
+        // Mobile-money drivers charge a phone number, and for a mobile account
+        // the account number is that phone. Renewals, dunning retries and
+        // charge() only pass account_number, so fill phone in for them.
+        if (empty($payload['phone']) && ($payload['account_type'] ?? 'mobile') === 'mobile') {
+            $payload['phone'] = $payload['account_number'] ?? null;
+        }
+
         $driver  = $this->manager->driver($payload['driver'] ?? null);
         $reference = ReferenceGenerator::generate();
 
@@ -106,6 +114,7 @@ class PaymentService
                 }
             } else {
                 $transaction->markFailed($result->message ?? 'Payment failed', $result->raw);
+                $this->markSubscriptionPastDue($transaction);
             }
 
             return $transaction;
@@ -115,9 +124,37 @@ class PaymentService
             event($result->isCompleted()
                 ? new PaymentCompleted($transaction, $result)
                 : new PaymentFailed($transaction, $result));
+
+            if ($result->isCompleted() && $transaction->subscription) {
+                event(new SubscriptionRenewed($transaction->subscription));
+            }
         }
 
         return $result;
+    }
+
+    /**
+     * Hand a subscription whose renewal payment failed over to dunning.
+     *
+     * Only when its period has ended: a failed payment made mid-period (an
+     * early or optional one) must not cut off time the customer already has.
+     * A subscription already past_due is in dunning, which tracks its own
+     * attempts, so it is left alone.
+     */
+    protected function markSubscriptionPastDue(BillingTransaction $transaction): void
+    {
+        $subscription = $transaction->subscription;
+
+        if (! $subscription
+            || ! in_array($subscription->status, ['active', 'trialing'], true)
+            || $subscription->current_period_end?->isFuture()) {
+            return;
+        }
+
+        $subscription->update([
+            'status'         => 'past_due',
+            'last_failed_at' => now(),
+        ]);
     }
 
     /**

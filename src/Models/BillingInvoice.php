@@ -59,7 +59,7 @@ class BillingInvoice extends Model
     // -------------------------------------------------------------------------
 
     public function isPaid(): bool    { return $this->status === 'paid'; }
-    public function isOverdue(): bool { return !$this->isPaid() && $this->due_date->isPast(); }
+    public function isOverdue(): bool { return ! $this->isPaid() && (bool) $this->due_date?->isPast(); }
 
     public function markPaid(BillingTransaction $transaction): bool
     {

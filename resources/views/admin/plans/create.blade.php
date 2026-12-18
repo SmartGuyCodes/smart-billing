@@ -64,7 +64,7 @@
         border-radius:50%; transition:transform .2s, background .2s;
     }
     .toggle-switch input:checked + .toggle-track { background:var(--accent); }
-    .toggle-switch input:checked + .toggle-track::after { transform:translateX(18px); background:#000; }
+    .toggle-switch input:checked + .toggle-track::after { transform:translateX(18px); background:var(--on-accent); }
 
     /* ── Preview ── */
     .preview-card {
@@ -73,7 +73,7 @@
     }
     .preview-popular-pill {
         display:inline-flex; align-items:center; gap:4px; padding:3px 10px;
-        background:var(--accent); color:#000; border-radius:20px; font-size:10px;
+        background:var(--accent); color:var(--on-accent); border-radius:20px; font-size:10px;
         font-weight:700; text-transform:uppercase; letter-spacing:.06em; margin-bottom:10px;
     }
     .preview-name  { font-size:20px; font-weight:700; color:var(--text); line-height:1.2; }
@@ -103,7 +103,10 @@
         <h1 class="page-title">Create Plan</h1>
         <p class="page-subtitle">Define a new subscription tier — preview updates live as you type</p>
     </div>
-    <a href="{{ route('billing.admin.plans.index') }}" class="btn btn-outline">← Back</a>
+    <div style="display:flex;gap:8px;">
+        <a href="{{ route('billing.admin.plans.add') }}" class="btn btn-ghost">Start from a template</a>
+        <a href="{{ route('billing.admin.plans.index') }}" class="btn btn-outline">← Back</a>
+    </div>
 </div>
 
 @if($errors->any())

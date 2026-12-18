@@ -7,7 +7,7 @@ To get started with **Smart Billing**, follow these steps to configure the packa
 After installing the package via Composer, publish the configuration file:
 
 ```bash
-php artisan vendor:publish --provider="SmartBilling\SmartBillingServiceProvider" --tag="config"
+php artisan vendor:publish --tag=billing-config
 ```
 
 This will create a `config/billing.php` file where you can customize the package settings.
@@ -23,6 +23,10 @@ Update your `.env` file with any required credentials or settings. For example:
     BILLING_DASHBOARD_ENABLED=true
     BILLING_DASHBOARD_PATH=/billing
     BILLING_DASHBOARD_MIDDLEWARE=web,auth
+    BILLING_DASHBOARD_THEME=system      # system (follow the OS) | dark | light
+    BILLING_REF_PREFIX=TXN              # transaction reference prefix
+    BILLING_INVOICE_PREFIX=INV          # invoice number prefix
+    BILLING_LOG_LEVEL=debug             # level of the default "billing" log channel
     BILLING_MODEL=
     BILLING_DRIVER=mpesa
     BILLING_CURRENCY=KES

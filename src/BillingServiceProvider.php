@@ -67,7 +67,7 @@ class BillingServiceProvider extends ServiceProvider
         config(['logging.channels.billing' => [
             'driver' => 'daily',
             'path'   => storage_path('logs/billing.log'),
-            'level'  => env('BILLING_LOG_LEVEL', 'debug'),
+            'level'  => config('billing.log_level', 'debug'),
             'days'   => 14,
         ]]);
     }

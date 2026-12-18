@@ -16,15 +16,17 @@
          */
         public function subscribe(Model $billable, BillingPlan|int|string $plan, array $options = []): BillingSubscription
         {
-            $plan = $plan instanceof BillingPlan ? $plan : BillingPlan::findOrFail($plan);
+            $plan = BillingPlan::resolve($plan);
 
             $trialDays = $options['trial_days'] ?? $plan->trial_days ?? 0;
             $now       = now();
             $status    = $trialDays > 0 ? 'trialing' : 'active';
 
-            $trialEnd  = $trialDays > 0 ? $now->copy()->addDays($trialDays) : null;
-            $periodStart = $trialEnd ?? $now;
-            $periodEnd   = $this->calculatePeriodEnd($periodStart, $plan->interval);
+            // A trial is the first period: it ends when the first charge is due,
+            // so billing:renewals converts it to paid when the trial runs out.
+            $trialEnd    = $trialDays > 0 ? $now->copy()->addDays($trialDays) : null;
+            $periodStart = $now;
+            $periodEnd   = $trialEnd ?? $this->calculatePeriodEnd($now, $plan->interval);
 
             // Cancel any existing active subscription
             $this->cancelExisting($billable);
@@ -49,9 +51,9 @@
         /**
          * Change a subscription's plan.
          */
-        public function changePlan(BillingSubscription $subscription, BillingPlan|int $newPlan): BillingSubscription
+        public function changePlan(BillingSubscription $subscription, BillingPlan|int|string $newPlan): BillingSubscription
         {
-            $plan = $newPlan instanceof BillingPlan ? $newPlan : BillingPlan::findOrFail($newPlan);
+            $plan = BillingPlan::resolve($newPlan);
 
             $subscription->update(['plan_id' => $plan->id]);
             $subscription->refresh();
@@ -83,7 +85,7 @@
          */
         public function getDueForRenewal(int $withinDays = 0): \Illuminate\Database\Eloquent\Collection
         {
-            return BillingSubscription::active()
+            return BillingSubscription::renewable()
                 ->where('current_period_end', '<=', now()->addDays($withinDays))
                 ->with('plan', 'billable')
                 ->get();

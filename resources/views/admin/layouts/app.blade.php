@@ -1,10 +1,26 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Billing') — {{ config('billing.invoice.company_name', config('app.name')) }}</title>
+
+    {{-- Apply the theme before first paint to avoid a flash: the admin's saved
+         choice, else billing.admin.theme, where "system" follows the OS. --}}
+    <script>
+        (function () {
+            var saved = null;
+            try { saved = localStorage.getItem('billing-admin-theme'); } catch (e) {}
+
+            var theme = saved || @json(config('billing.admin.theme', 'system'));
+            if (theme !== 'light' && theme !== 'dark') {
+                theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+            }
+
+            document.documentElement.dataset.theme = theme;
+        })();
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -20,6 +36,8 @@
             --text-muted:#7c8599;
             --text-dim:  #4a5168;
             --accent:    #00c896;
+            --accent-hover: #00e6ac;
+            --on-accent: #000;          /* text and icons on an accent background */
             --accent-dim:#003d2e;
             --accent-glow: rgba(0,200,150,0.12);
             --danger:    #ef4444;
@@ -33,7 +51,49 @@
             --sidebar-w: 240px;
             --font: 'DM Sans', sans-serif;
             --font-mono: 'DM Mono', monospace;
+            color-scheme: dark;
         }
+
+        /* ── Light theme: same roles, light values. The accent is darker so
+              it stays readable as text on white. ── */
+        [data-theme="light"] {
+            --bg:        #f4f6fa;
+            --surface:   #ffffff;
+            --surface-2: #eef1f6;
+            --border:    #e1e5ed;
+            --border-2:  #cdd3df;
+            --text:      #161b28;
+            --text-muted:#566074;
+            --text-dim:  #636c80;
+            --accent:    #00805a;
+            --accent-hover: #006a4a;
+            --on-accent: #fff;
+            --accent-dim:#d5f3e8;
+            --accent-glow: rgba(0,128,90,0.09);
+            --danger:    #c81e1e;
+            --danger-dim:#fde8e8;
+            --warning:   #a65a00;
+            --warning-dim:#fdf0d5;
+            --info:      #1d5fd6;
+            --info-dim:  #e3ecfd;
+            color-scheme: light;
+        }
+
+        /* ── Theme toggle ── */
+        .theme-toggle {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 32px; height: 32px; padding: 0;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text-muted);
+            font-size: 15px; line-height: 1;
+            cursor: pointer;
+        }
+        .theme-toggle:hover { color: var(--text); border-color: var(--border-2); }
+        .theme-toggle .icon-sun, .theme-toggle .icon-moon { display: none; }
+        [data-theme="dark"] .theme-toggle .icon-sun,
+        [data-theme="light"] .theme-toggle .icon-moon { display: inline; }
 
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -289,7 +349,7 @@
             letter-spacing: 0.04em;
         }
 
-        .badge-success  { background: rgba(0,200,150,.12); color: var(--accent); }
+        .badge-success  { background: var(--accent-glow); color: var(--accent); }
         .badge-danger   { background: var(--danger-dim); color: var(--danger); }
         .badge-warning  { background: var(--warning-dim); color: var(--warning); }
         .badge-info     { background: var(--info-dim); color: var(--info); }
@@ -311,8 +371,8 @@
             text-decoration: none;
         }
 
-        .btn-primary  { background: var(--accent); color: #000; border-color: var(--accent); }
-        .btn-primary:hover { background: #00e6ac; }
+        .btn-primary  { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+        .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
         .btn-outline  { background: transparent; color: var(--text); border-color: var(--border-2); }
         .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
         .btn-danger   { background: var(--danger); color: #fff; }
@@ -371,7 +431,7 @@
         }
         .pagination .active span, .pagination a:hover {
             background: var(--accent);
-            color: #000;
+            color: var(--on-accent);
             border-color: var(--accent);
         }
 
@@ -499,6 +559,9 @@
                 &middot;
                 {{ now()->format('d M Y') }}
             </span>
+            <button type="button" class="theme-toggle" id="billing-theme-toggle" title="Switch theme" aria-label="Switch theme">
+                <span class="icon-sun" aria-hidden="true">☀</span><span class="icon-moon" aria-hidden="true">☾</span>
+            </button>
         </div>
     </header>
 
@@ -516,6 +579,14 @@
         @yield('content')
     </div>
 </main>
+
+<script>
+    document.getElementById('billing-theme-toggle').addEventListener('click', function () {
+        var next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem('billing-admin-theme', next); } catch (e) {}
+    });
+</script>
 
 @stack('scripts')
 </body>
