@@ -72,6 +72,7 @@ Listen for `PaymentCompleted`, `SubscriptionRenewed`, `SubscriptionSuspended` an
 | [Usage Guide](docs/usage.md) | The `Billable` trait, the facade, events and commands |
 | [API Reference](docs/api.md) | REST endpoints and M-Pesa webhooks |
 | [Customization](docs/customization.md) | Admin access, views, custom payment drivers, events |
+| [Going Live with M-Pesa](docs/going-live.md) | Production credentials, callback URLs and a checklist |
 | [Known Limitations](docs/known-limitations.md) | **Read before going live** |
 | [FAQ](docs/faq.md) · [Changelog](docs/changelog.md) | |
 
@@ -83,7 +84,7 @@ Payments, renewals, trials and dunning are covered by the test suite. Some thing
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and code style.
 
-**Found a security problem?** Please don't open a public issue. Report it privately as described in [CONTRIBUTING.md](CONTRIBUTING.md#reporting-a-security-issue).
+**Found a security problem?** Please don't open a public issue. Report it privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

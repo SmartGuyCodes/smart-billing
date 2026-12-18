@@ -54,6 +54,8 @@ The Smart Billing package was developed to address the need for a robust, develo
 - Documentation: a Known Limitations page (`docs/known-limitations.md`), and a full settings reference in `docs/configuration.md`.
 - A docs coverage test that fails when a route, setting, env variable, event or command is undocumented, or a docs link is broken.
 - `composer.json`: `homepage`, `support` links (issues, source, docs), a `suggest` for `laravel/sanctum`, and `composer test`.
+- `SECURITY.md`, `CODE_OF_CONDUCT.md`, GitHub issue and pull request templates, and a Going Live with M-Pesa guide (`docs/going-live.md`).
+- Known Limitations now lists that refunds don't work (the reversal certificate isn't shipped) and that Safaricom rejects C2B URLs containing `mpesa`.
 - `.gitattributes`: tests, `phpunit.xml`, `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md` are left out of the Composer download.
 
 ### Fixed

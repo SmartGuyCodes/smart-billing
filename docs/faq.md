@@ -89,4 +89,4 @@ Open an issue on [GitHub](https://github.com/SmartGuyCodes/smart-billing/issues)
 
 ## How do I report a security problem?
 
-Don't open a public issue. Email smartguycodes@gmail.com with the details, and you'll get a reply before anything is made public.
+Don't open a public issue. Report it privately, through GitHub's **Security → Report a vulnerability** or by email, as described in [SECURITY.md](../SECURITY.md).

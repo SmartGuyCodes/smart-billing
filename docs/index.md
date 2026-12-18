@@ -13,6 +13,7 @@ Welcome to the official documentation for **Smart Billing**. This guide will hel
 - [Usage Guide](usage.md)
 - [API Reference](api.md)
 - [Customization](customization.md)
+- [Going Live with M-Pesa](going-live.md)
 - [Known Limitations](known-limitations.md)
 - [FAQ](faq.md)
 - [Changelog](changelog.md)

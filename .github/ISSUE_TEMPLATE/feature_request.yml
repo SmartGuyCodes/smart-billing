@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest something Smart Billing should do
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem, in terms of your app and your customers. What do you do today instead?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like Smart Billing to do?
+      description: An API sketch, a config option, a new driver… whatever helps explain it.
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to work on this myself

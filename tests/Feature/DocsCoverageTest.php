@@ -161,7 +161,7 @@ it('links every docs page from docs/index.md', function () {
 
 it('has no broken relative links or anchors', function () {
     $root  = dirname(__DIR__, 2);
-    $files = array_merge(glob(docsPath('*.md')), ["{$root}/README.md", "{$root}/CONTRIBUTING.md"]);
+    $files = array_merge(glob(docsPath('*.md')), ["{$root}/README.md", "{$root}/CONTRIBUTING.md", "{$root}/SECURITY.md", "{$root}/CODE_OF_CONDUCT.md"]);
     $broken = [];
 
     foreach ($files as $file) {

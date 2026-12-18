@@ -4,7 +4,9 @@ Thanks for helping improve Smart Billing. This guide covers how to set up the pa
 
 ## Reporting a security issue
 
-**Don't open a public issue for a vulnerability.** Smart Billing moves money: report it privately through GitHub's *Security → Report a vulnerability* on the repository, or email the maintainer at the address listed in `composer.json`. Include the steps to reproduce and the version or commit you tested.
+**Don't open a public issue for a vulnerability.** Smart Billing moves money: report it privately as described in [SECURITY.md](SECURITY.md).
+
+Everyone taking part in the project is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting a bug or asking for a feature
 
