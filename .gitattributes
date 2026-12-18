@@ -6,6 +6,7 @@
 /.gitignore       export-ignore
 /.claude          export-ignore
 /.github          export-ignore
+/screenshots      export-ignore
 /tests            export-ignore
 /phpunit.xml      export-ignore
 /AGENTS.md        export-ignore
