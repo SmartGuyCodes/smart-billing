@@ -45,7 +45,7 @@ Use Daraja **sandbox** credentials, and a tunnel such as ngrok so Safaricom can 
 1. Branch from `main`: `git checkout -b fix/short-description`.
 2. Make the change, with a test (see below).
 3. Run `vendor/bin/pest` and make sure everything passes.
-4. Update the docs when behaviour changes: `README.md`, the relevant page in `docs/`, and an entry under **Unreleased** in `docs/changelog.md`.
+4. Update the docs when behaviour changes: `README.md`, the relevant page in `docs/`, and an entry under **Unreleased** in `docs/changelog.md`. `tests/Feature/DocsCoverageTest.php` fails if a new route, config key, env variable, event or command isn't documented, a docs page isn't linked from `docs/index.md`, or a docs link is broken. If you fix something listed in `docs/known-limitations.md`, remove it from that page.
 5. Open a pull request against `main` that explains what changed and why, and how you tested it.
 
 Keep pull requests focused: one fix or feature per PR is easier to review.

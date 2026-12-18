@@ -80,6 +80,7 @@ php artisan billing:install      # publishes config + migrations, migrates, opti
 - **Never call Safaricom from tests.** `$this->fakeDriver()` swaps the `mpesa` driver for `Fixtures\FakeDriver`, which records `payloads` and answers with checkout ids `ws_CO_FAKE_<n>`; its `handleCallback()` takes `['checkout' => …, 'status' => 'completed'|'failed']`. To exercise `MpesaDriver::handleCallback` itself, keep the real driver and post the STK fixture payloads.
 - Use `Event::fake()`, `Notification::fake()` and `Carbon::setTestNow()` for events, reminders and date-based logic (renewals, dunning intervals, grace periods).
 - Add a test with every behaviour change, and check that it fails without the change. The admin smoke test in `tests/Feature/Admin/AdminPagesTest.php` renders every admin page: add new pages to its dataset.
+- `tests/Feature/DocsCoverageTest.php` keeps the docs in step with the code: new API routes go in `docs/api.md`, config keys and env variables in `docs/configuration.md`, events in `docs/usage.md`, new pages in `docs/index.md`. When you fix a known limitation, remove it from `docs/known-limitations.md`.
 - Run `vendor/bin/pest` before every commit. Report failures honestly; never skip or delete a failing test to make the suite pass.
 
 ## Security considerations
