@@ -114,8 +114,6 @@ Add the `Billable` trait to your `User` model:
 ### Initiate an M-Pesa STK Push
 
 ```php
-    use SmartGuyCodes\Billing\Facades\Billing;
-
     $result = $user->charge([
         'amount'           => 999,
         'account_number'   => '0712345678',   // Customer phone
@@ -137,9 +135,26 @@ Add the `Billable` trait to your `User` model:
     $plan = BillingPlan::where('slug', 'pro')->first();
     $subscription = $user->subscribeTo($plan);
 
-    // With trial
+    // Or by slug or id
+    $subscription = $user->subscribeTo('pro');
+
+    // Override the plan's trial (server-side only; the API always uses the plan's)
     $subscription = $user->subscribeTo($plan, ['trial_days' => 14]);
 ```
+
+The trial is the first period: when it ends, `billing:renewals` charges the plan price, and a successful payment makes the subscription `active`.
+
+### The Billing facade
+
+```php
+    use SmartGuyCodes\Billing\Facades\Billing;
+
+    Billing::initiate($user, ['amount' => 999, 'account_number' => '0712345678']);
+    Billing::subscribe($user, 'pro');
+    Billing::verify($transaction);
+```
+
+See [docs/usage.md](docs/usage.md) for every method, the events and the scheduled commands.
 
 ### Check Subscription Status
 
@@ -208,7 +223,7 @@ Register these in the Safaricom Daraja portal:
 
 ## REST API
 
-All routes are prefixed `/api/billing` and require `auth:sanctum`.
+All routes are prefixed `/api/billing` and require `auth:sanctum`. Install [Laravel Sanctum](https://laravel.com/docs/sanctum) in your app; the package does not require it.
 
 ```bash
     POST   /api/billing/pay
@@ -236,10 +251,13 @@ All routes are prefixed `/api/billing` and require `auth:sanctum`.
     "amount": 999,
     "account_number": "0712345678",
     "account_type": "mobile",
-    "transaction_type": "income",
     "description": "Pro Plan Renewal"
     }
 ```
+
+- To pay an invoice or a subscription, send `invoice_id` or `subscription_id` instead of `amount`. It must belong to the signed-in user, and the amount comes from the invoice total or the plan price.
+- `driver` is optional and must name a driver that is set up; anything else gets a 422.
+- Payments made through the API are always recorded as `income`.
 
 Response:
 

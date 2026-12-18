@@ -45,8 +45,38 @@ The Smart Billing package was developed to address the need for a robust, develo
 ### Added
 
 - Admin UI: light theme with a dark/light switch in the top bar. The starting theme comes from `billing.admin.theme` (`BILLING_DASHBOARD_THEME`: `system`, `dark` or `light`; `system` follows the OS) until the admin picks one, which is remembered in the browser (`localStorage` key `billing-admin-theme`).
+- The `Billing` facade now provides `initiate`, `handleCallback`, `verify`, `refund`, `subscribe`, `changePlan`, `cancel` and `resume`, which go through the payment and subscription services.
+- Plans can be given as a model, an id or a slug to `subscribeTo()`, `subscribedTo()`, `Billing::subscribe()` and `changePlan()` (`BillingPlan::resolve()`).
+- `billing.log_level` (`BILLING_LOG_LEVEL`) sets the level of the default `billing` log channel.
+- The single-page plan form and the template wizard link to each other.
+- A Pest + Testbench test suite.
 
-- Planned features include support for additional payment gateways, advanced analytics, and multi-currency billing.
+### Fixed
+
+- Callbacks are matched to their own transaction only (a failed callback could mark another customer's payment failed) and are processed once: retried callbacks no longer renew a subscription twice, and a late failure can't undo a completed payment.
+- Renewals, dunning retries and `charge()` send a phone number to M-Pesa; they used to fail with "Undefined array key".
+- Dunning retries run on schedule under Carbon 3, and `last_failed_at` is read as a date.
+- Trials turn into paid subscriptions when they end; they were never charged.
+- A rejected renewal moves the subscription to `past_due`, so dunning takes over.
+- Past-due subscriptions with no payment method are suspended after the last retry, and dunning charges a payment method added after the failure.
+- `SubscriptionRenewed` is sent when a renewal payment succeeds.
+- `BILLING_REF_PREFIX` now sets the transaction reference prefix (the code read a different variable).
+- The admin invoices list no longer crashes on an invoice without a due date.
+
+### Security
+
+- `POST /api/billing/pay` only accepts the user's own invoices and subscriptions, and takes the amount from the invoice total or the plan price instead of the client.
+- `POST /api/billing/subscribe` ignores a client-chosen `trial_days`.
+- Transaction status and verify are scoped by `billable_type` as well as `billable_id`.
+- API payments are always recorded as income, and `driver` must name a driver that is set up.
+
+### Changed
+
+- A plan's trial is now the subscription's first period (`current_period_end` is the trial end), so the first charge falls on the day the trial ends.
+
+### Planned
+
+- Support for additional payment gateways, advanced analytics, and multi-currency billing.
 
 ---
 

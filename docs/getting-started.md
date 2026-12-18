@@ -5,7 +5,8 @@ Welcome to **Smart Billing**! This guide will help Laravel developers quickly in
 ## Requirements
 
 - **PHP**: 8.3 or higher
-- **Laravel**: 9.x, 10.x, or 11.x (check your composer.json for compatibility)
+- **Laravel**: 11.x or 12.x
+- **Laravel Sanctum**, if you use the REST API
 - **Composer**: Latest version
 
 ## Installation
@@ -13,20 +14,18 @@ Welcome to **Smart Billing**! This guide will help Laravel developers quickly in
 Install the package via Composer:
 
 ```bash
-composer require smartguycodes/smart-billing
+composer require smartguycodes/billing
 ```
 
 > **Tip:** Run `composer update` if you encounter dependency issues.
 
 ## Publishing Configuration
 
-Publish the package configuration (if available):
+Run the installer, which publishes `config/billing.php` and the migrations, migrates, and offers to seed sample plans:
 
 ```bash
-php artisan vendor:publish --tag="smart-billing-config"
+php artisan billing:install
 ```
-
-This will create a `config/billing.php` file for customization.
 
 ## Environment Setup
 
@@ -45,35 +44,33 @@ Add the required environment variables to your `.env` file:
     ...
 ```
 
-## Running Migrations
-
-If the package provides migrations, run:
-
-```bash
-php artisan migrate
-```
-
 ## Basic Usage
 
-Import and use the Smart Billing facade or service class:
+Add the `Billable` trait to your `User` model, then charge or subscribe:
 
 ```php
-use SmartGuyCodes\SmartBilling\Facades\SmartBilling;
+use SmartGuyCodes\Billing\Concerns\Billable;
 
-// Example: Create an invoice
-$invoice = SmartBilling::createInvoice([
-    'customer_id' => 1,
-    'amount' => 100.00,
-    // ...other fields
-]);
+class User extends Authenticatable
+{
+    use Billable;
+}
+
+// Send an M-Pesa STK push
+$user->charge(['amount' => 999, 'account_number' => '0712345678']);
+
+// Subscribe to a plan by slug
+$user->subscribeTo('pro');
 ```
+
+See the [Usage Guide](./usage.md) for the facade, events and scheduled commands.
 
 ## Testing
 
-To run package tests:
+To run the package's own tests, from the package directory:
 
 ```bash
-php artisan test --compact
+vendor/bin/pest
 ```
 
 ## Troubleshooting
@@ -85,11 +82,6 @@ php artisan test --compact
     php artisan config:clear
   ```
 
-- For Vite or asset issues, run:
-  
-  ```bash
-    npm run dev
-  ```
 
 ## Further Documentation
 
