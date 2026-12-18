@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use SmartGuyCodes\Billing\Events\PaymentCompleted;
 use SmartGuyCodes\Billing\Events\PaymentFailed;
 use SmartGuyCodes\Billing\Events\PaymentInitiated;
+use SmartGuyCodes\Billing\Events\SubscriptionRenewed;
 use SmartGuyCodes\Billing\Models\BillingInvoice;
 use SmartGuyCodes\Billing\Models\BillingTransaction;
 use SmartGuyCodes\Billing\Support\PaymentResult;
@@ -123,6 +124,10 @@ class PaymentService
             event($result->isCompleted()
                 ? new PaymentCompleted($transaction, $result)
                 : new PaymentFailed($transaction, $result));
+
+            if ($result->isCompleted() && $transaction->subscription) {
+                event(new SubscriptionRenewed($transaction->subscription));
+            }
         }
 
         return $result;

@@ -3,12 +3,13 @@
 use Illuminate\Support\Facades\Event;
 use SmartGuyCodes\Billing\Events\PaymentCompleted;
 use SmartGuyCodes\Billing\Events\PaymentFailed;
+use SmartGuyCodes\Billing\Events\SubscriptionRenewed;
 use SmartGuyCodes\Billing\Services\PaymentService;
 
 // These go through the real MpesaDriver::handleCallback with Safaricom-shaped payloads.
 
 beforeEach(function () {
-    Event::fake([PaymentCompleted::class, PaymentFailed::class]);
+    Event::fake([PaymentCompleted::class, PaymentFailed::class, SubscriptionRenewed::class]);
     $this->customer = createUser();
     $this->payments = app(PaymentService::class);
 });
@@ -55,6 +56,8 @@ it('completes the transaction, pays its invoice and renews its subscription', fu
         ->and($invoice->fresh()->status)->toBe('paid')
         ->and($subscription->fresh()->current_period_end->equalTo($end->copy()->addMonth()))->toBeTrue();
     Event::assertDispatchedTimes(PaymentCompleted::class, 1);
+    Event::assertDispatched(SubscriptionRenewed::class, fn ($e) => $e->subscription->is($subscription)
+        && $e->subscription->current_period_end->equalTo($end->copy()->addMonth()));
 });
 
 it('processes a retried success callback only once', function () {
@@ -67,6 +70,7 @@ it('processes a retried success callback only once', function () {
 
     expect($subscription->fresh()->current_period_end->equalTo($end->copy()->addMonth()))->toBeTrue();
     Event::assertDispatchedTimes(PaymentCompleted::class, 1);
+    Event::assertDispatchedTimes(SubscriptionRenewed::class, 1);
 });
 
 it('does not let a late failure undo a completed payment', function () {
@@ -87,4 +91,13 @@ it('acknowledges Safaricom on the webhook route', function () {
         ->assertExactJson(['ResultCode' => 0, 'ResultDesc' => 'Accepted']);
 
     expect($transaction->fresh()->status)->toBe('completed');
+});
+
+it('does not announce a renewal for a payment without a subscription', function () {
+    createTransaction($this->customer, ['checkout_request_id' => 'ws_CO_7']);
+
+    $this->payments->handleCallback(stkSuccessCallback('ws_CO_7', 'RCPT7'), 'mpesa');
+
+    Event::assertDispatchedTimes(PaymentCompleted::class, 1);
+    Event::assertNotDispatched(SubscriptionRenewed::class);
 });
