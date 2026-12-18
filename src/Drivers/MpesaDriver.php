@@ -17,7 +17,10 @@ class MpesaDriver implements PaymentDriver
     protected Client $http;
     protected string $baseUrl;
 
-    public function __construct(protected array $config)
+    /**
+     * $http is for tests, to swap in a Guzzle mock handler.
+     */
+    public function __construct(protected array $config, ?Client $http = null)
     {
         $this->validateConfig();
 
@@ -25,7 +28,7 @@ class MpesaDriver implements PaymentDriver
             ? 'https://api.safaricom.co.ke'
             : 'https://sandbox.safaricom.co.ke';
 
-        $this->http = new Client([
+        $this->http = $http ?? new Client([
             'base_uri' => $this->baseUrl,
             'timeout'  => $config['timeout_seconds'] ?? 60,
             'headers'  => ['Accept' => 'application/json'],
@@ -207,22 +210,49 @@ class MpesaDriver implements PaymentDriver
     }
 
     // -------------------------------------------------------------------------
-    // B2C Refund (Reversal)
+    // Refund (Transaction Reversal)
     // -------------------------------------------------------------------------
+
+    /**
+     * Ask Safaricom to reverse a payment. $reference is the M-Pesa receipt.
+     *
+     * Safaricom answers asynchronously: an accepted request comes back as
+     * pending, with its ConversationID as the checkout id, and the outcome
+     * arrives later on the B2C result URL (handleReversalResult).
+     */
     public function refund(string $reference, float $amount): PaymentResult
     {
+        foreach ([
+            'initiator_name'     => 'MPESA_INITIATOR_NAME',
+            'initiator_password' => 'MPESA_INITIATOR_PASSWORD',
+            'certificate_path'   => 'MPESA_CERT_PATH',
+            'b2c_result_url'     => 'MPESA_B2C_RESULT_URL',
+            'b2c_timeout_url'    => 'MPESA_B2C_TIMEOUT_URL',
+        ] as $key => $env) {
+            if (empty($this->config[$key])) {
+                return PaymentResult::failed($reference, "Refunds need {$env} to be set.");
+            }
+        }
+
+        try {
+            $credential = $this->generateSecurityCredential();
+        } catch (RuntimeException $e) {
+            return PaymentResult::failed($reference, $e->getMessage());
+        }
+
         $body = [
-            'InitiatorName'      => $this->config['initiator_name'],
-            'SecurityCredential' => $this->generateSecurityCredential(),
-            'CommandID'          => 'TransactionReversal',
-            'TransactionID'      => $reference,
-            'Amount'             => (int) $amount,
-            'ReceiverParty'      => $this->config['shortcode'],
+            'Initiator'              => $this->config['initiator_name'],
+            'SecurityCredential'     => $credential,
+            'CommandID'              => 'TransactionReversal',
+            'TransactionID'          => $reference,
+            // Round down: a refund must never exceed what was asked for.
+            'Amount'                 => (int) floor($amount),
+            'ReceiverParty'          => $this->config['shortcode'],
             'RecieverIdentifierType' => '11',
-            'ResultURL'          => $this->config['callback_url'],
-            'QueueTimeOutURL'    => $this->config['timeout_url'],
-            'Remarks'            => 'Refund',
-            'Occasion'           => 'Refund',
+            'ResultURL'              => $this->config['b2c_result_url'],
+            'QueueTimeOutURL'        => $this->config['b2c_timeout_url'],
+            'Remarks'                => 'Refund',
+            'Occasion'               => 'Refund',
         ];
 
         try {
@@ -230,15 +260,56 @@ class MpesaDriver implements PaymentDriver
                 'headers' => $this->authHeaders(),
                 'json'    => $body,
             ]);
-            $data = json_decode($response->getBody(), true);
+            $data = json_decode($response->getBody(), true) ?? [];
 
-            return ($data['ResponseCode'] ?? '') === '0'
-                ? PaymentResult::pending(['reference' => $reference, 'raw' => $data, 'message' => 'Refund initiated.'])
-                : PaymentResult::failed($reference, $data['errorMessage'] ?? 'Refund failed.', $data);
+            if ((string) ($data['ResponseCode'] ?? '') !== '0') {
+                return PaymentResult::failed($reference, $data['errorMessage'] ?? $data['ResponseDescription'] ?? 'Refund failed.', $data);
+            }
+
+            return PaymentResult::pending([
+                'reference'           => $reference,
+                'checkout_request_id' => $data['ConversationID'] ?? null,
+                'amount'              => $amount,
+                'message'             => 'Refund requested. It will be marked refunded when Safaricom confirms it.',
+                'raw'                 => $data,
+            ]);
 
         } catch (RequestException $e) {
+            Log::channel('billing')->error('M-Pesa reversal error', ['error' => $e->getMessage()]);
+
             return PaymentResult::failed($reference, 'Refund error: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Read Safaricom's result for a reversal, posted to the B2C result URL.
+     * The checkout id is the ConversationID that refund() returned.
+     */
+    public function handleReversalResult(array $payload): PaymentResult
+    {
+        $result         = $payload['Result'] ?? [];
+        $conversationId = (string) ($result['ConversationID'] ?? '');
+
+        // Result codes can be strings such as "R000002": compare as strings,
+        // because (int) "R000002" is 0, which would read as success.
+        if ((string) ($result['ResultCode'] ?? '') !== '0') {
+            return new PaymentResult(
+                success: false,
+                status: 'failed',
+                reference: $conversationId,
+                message: $result['ResultDesc'] ?? 'Refund failed.',
+                raw: $payload,
+                checkoutRequestId: $conversationId,
+            );
+        }
+
+        return PaymentResult::success([
+            'reference'           => $conversationId,
+            'checkout_request_id' => $conversationId,
+            'gateway_ref'         => $result['TransactionID'] ?? null,
+            'message'             => $result['ResultDesc'] ?? 'Refund completed.',
+            'raw'                 => $payload,
+        ]);
     }
 
     // -------------------------------------------------------------------------
@@ -289,18 +360,18 @@ class MpesaDriver implements PaymentDriver
 
     protected function generateSecurityCredential(): string
     {
-        $publicKey = file_get_contents(
-            $this->config['environment'] === 'production'
-                ? __DIR__ . '/../../certs/production.cer'
-                : __DIR__ . '/../../certs/sandbox.cer'
-        );
+        $path = $this->config['certificate_path'] ?? null;
 
-        openssl_public_encrypt(
-            $this->config['initiator_password'],
-            $encrypted,
-            $publicKey,
-            OPENSSL_PKCS1_PADDING
-        );
+        if (! $path || ! is_readable($path)) {
+            throw new RuntimeException('M-Pesa: the certificate at MPESA_CERT_PATH can\'t be read.');
+        }
+
+        $publicKey = openssl_pkey_get_public(file_get_contents($path));
+
+        if ($publicKey === false
+            || ! openssl_public_encrypt($this->config['initiator_password'], $encrypted, $publicKey, OPENSSL_PKCS1_PADDING)) {
+            throw new RuntimeException('M-Pesa: the file at MPESA_CERT_PATH isn\'t a valid public certificate.');
+        }
 
         return base64_encode($encrypted);
     }

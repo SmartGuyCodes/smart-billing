@@ -38,7 +38,7 @@ Guidance for AI coding agents and contributors working on this repository.
 
 ### Known state
 
-As of 2026-12-18 the package boots, every admin page renders, and the payment, renewal, trial and dunning flows are covered by the Pest suite in `tests/`. Still open, by decision or for later: nothing is charged at signup (the first period is free, and cancelling then resubscribing repeats it, trials included); C2B confirmations are mapped with `BillRefNumber` as the checkout id, so they rarely match a transaction; callback amounts are not compared with the transaction amount; webhooks are not verified; `docs/api.md` and `docs/customization.md` are empty. The API requires Laravel Sanctum, which the package does not declare as a dependency. Check `git log` before assuming any of these is still open.
+As of 2026-12-18 the package boots, every admin page renders, and the payment, renewal, trial and dunning flows are covered by the Pest suite in `tests/`. Still open, by decision or for later: nothing is charged at signup (the first period is free, and cancelling then resubscribing repeats it, trials included); refunds need `MPESA_CERT_PATH` and fire no events; webhook paths must not contain words Safaricom rejects (`WebhookRoutesTest` checks); C2B confirmations are mapped with `BillRefNumber` as the checkout id, so they rarely match a transaction; callback amounts are not compared with the transaction amount; webhooks are not verified; `docs/api.md` and `docs/customization.md` are empty. The API requires Laravel Sanctum, which the package does not declare as a dependency. Check `git log` before assuming any of these is still open.
 
 ## Build and test commands
 
@@ -80,6 +80,7 @@ php artisan billing:install      # publishes config + migrations, migrates, opti
 - **Never call Safaricom from tests.** `$this->fakeDriver()` swaps the `mpesa` driver for `Fixtures\FakeDriver`, which records `payloads` and answers with checkout ids `ws_CO_FAKE_<n>`; its `handleCallback()` takes `['checkout' => …, 'status' => 'completed'|'failed']`. To exercise `MpesaDriver::handleCallback` itself, keep the real driver and post the STK fixture payloads.
 - Use `Event::fake()`, `Notification::fake()` and `Carbon::setTestNow()` for events, reminders and date-based logic (renewals, dunning intervals, grace periods).
 - Add a test with every behaviour change, and check that it fails without the change. The admin smoke test in `tests/Feature/Admin/AdminPagesTest.php` renders every admin page: add new pages to its dataset.
+- `tests/Feature/DocsCoverageTest.php` keeps the docs in step with the code: new API routes go in `docs/api.md`, config keys and env variables in `docs/configuration.md`, events in `docs/usage.md`, new pages in `docs/index.md`. When you fix a known limitation, remove it from `docs/known-limitations.md`.
 - Run `vendor/bin/pest` before every commit. Report failures honestly; never skip or delete a failing test to make the suite pass.
 
 ## Security considerations

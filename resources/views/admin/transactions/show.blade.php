@@ -56,6 +56,12 @@
                         'Created At'         => $transaction->created_at->format('d M Y, H:i:s'),
                         'Paid At'            => $transaction->paid_at?->format('d M Y, H:i:s') ?? '—',
                     ];
+
+                    if ($refund = data_get($transaction->meta, 'refund')) {
+                        $rows['Refund'] = ucfirst($refund['status'] ?? 'unknown')
+                            . ' · ' . config('billing.currency_symbol') . ' ' . number_format((float) ($refund['amount'] ?? 0), 2)
+                            . (! empty($refund['message']) ? ' · ' . $refund['message'] : '');
+                    }
                 @endphp
                 @foreach($rows as $key => $val)
                     <div class="detail-row" style="padding:12px 20px;">

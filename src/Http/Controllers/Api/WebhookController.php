@@ -38,11 +38,30 @@ class WebhookController extends Controller
     }
 
     /**
-     * Handle M-Pesa STK Push timeout.
+     * B2C result: Safaricom's final answer to a reversal (refund) request.
      */
-    public function mpesaTimeout(Request $request)
+    public function b2cResult(Request $request)
     {
-        Log::channel('billing')->warning('M-Pesa STK timeout', $request->all());
+        Log::channel('billing')->info('M-Pesa B2C result received', $request->all());
+
+        try {
+            $this->paymentService->handleRefundResult($request->all(), 'mpesa');
+        } catch (\Throwable $e) {
+            Log::channel('billing')->error('M-Pesa B2C result error', ['error' => $e->getMessage()]);
+
+            return response()->json(['ResultCode' => 1, 'ResultDesc' => 'Failed'], 500);
+        }
+
+        return response()->json(['ResultCode' => 0, 'ResultDesc' => 'Accepted']);
+    }
+
+    /**
+     * B2C queue timeout: Safaricom couldn't process a reversal in time.
+     * The refund stays pending; an admin can request it again after an hour.
+     */
+    public function b2cTimeout(Request $request)
+    {
+        Log::channel('billing')->warning('M-Pesa B2C queue timeout', $request->all());
 
         return response()->json(['ResultCode' => 0, 'ResultDesc' => 'Acknowledged']);
     }

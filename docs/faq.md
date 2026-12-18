@@ -2,46 +2,91 @@
 
 ## What is Smart Billing?
 
-Smart Billing is a solution designed to streamline and automate your billing and invoicing processes, making it easier to manage payments, track transactions, and generate reports.
+A Laravel package that adds M-Pesa billing to SaaS apps in Kenya. It covers:
 
-## How do I install Smart Billing?
+- STK Push payments
+- subscriptions with trials
+- automatic renewals
+- dunning (retrying failed payments)
+- renewal reminders
+- a REST API
+- an admin UI
 
-Please refer to the [Installation Guide](./installation.md) for step-by-step instructions on setting up Smart Billing in your environment.
+See [How It Works](./how-it-works.md) for the big picture.
 
-## What are the system requirements?
+## What do I need to run it?
 
 - PHP 8.3 or higher
-- Composer
-- MySQL or PostgreSQL database
-- Node.js (for frontend assets, if applicable)
+- Laravel 11 or 12
+- Any database Laravel supports (the test suite runs on SQLite)
+- Laravel Sanctum, if you use the REST API
+- Safaricom Daraja credentials: sandbox ones for development, production ones to take real payments
 
-## How do I create and send invoices?
+There's no frontend build step: the admin UI has no Node.js or asset pipeline.
 
-Navigate to the Invoices section in the dashboard, click "Create Invoice," fill in the required details, and use the "Send" option to email the invoice directly to your client.
+## How do I install it?
 
-## Can I customize invoice templates?
+```bash
+composer require smartguycodes/billing
+php artisan billing:install
+```
 
-Yes, Smart Billing supports customizable invoice templates. Check the documentation under [Customizing Templates](./customization.md) for more details.
+The installer publishes the config and migrations, migrates, and can seed sample plans. See the [Installation Guide](./installation.md).
 
-## How do I handle recurring billing?
+## Can I test payments without real money?
 
-Recurring billing can be set up by enabling the "Recurring" option when creating an invoice or subscription. You can manage frequency and duration in the invoice settings.
+Yes. Set `MPESA_ENV=sandbox` and use Safaricom's sandbox credentials and test numbers. Safaricom has to reach your callback URL, so in local development expose your app with a tunnel such as ngrok and set `MPESA_CALLBACK_URL` to the public URL.
 
-## Is my data secure?
+## Why does a payment stay "pending"?
 
-Smart Billing uses industry-standard encryption and security practices to protect your data. Ensure your server and dependencies are kept up to date for maximum security.
+A payment stays pending until Safaricom calls the callback URL. The usual causes:
 
-## How do I get support?
+- The callback URL isn't publicly reachable over HTTPS.
+- `MPESA_CALLBACK_URL` points somewhere else.
+- Safaricom's callback never arrived, for example because of a network problem. (A customer who cancels or ignores the prompt gets a *failed* callback, not a pending one.)
 
-For support, please open an issue on our [GitHub repository](https://github.com/SmartGuyCodes/smart-billing) or contact our support team at smartguycodes@gmail.com.
+Check `storage/logs/billing.log` to see which callbacks arrived. `POST /api/billing/transactions/{ref}/verify`, or **Verify** in the admin UI, asks Safaricom for the current status.
 
-## Can I integrate Smart Billing with other systems?
+## When is the customer charged?
 
-Yes, Smart Billing provides API endpoints and webhooks for integration with other applications. See the [API Documentation](./api.md) for more information.
+Not when they subscribe: the first period (or the trial) is free. `billing:renewals` charges the plan price when each period ends, so it must run daily from your scheduler. See [How It Works](./how-it-works.md#the-subscription-lifecycle).
 
-## How do I update Smart Billing?
+## How are renewals charged without the customer starting them?
 
-Run `composer update` in your project directory to update to the latest version. Always back up your data before performing updates.
+Each renewal sends a new STK prompt to the customer's phone, which they confirm with their PIN. It goes to their default `BillingPaymentMethod`, or else the number they last paid with. M-Pesa STK Push can't take money without the customer's confirmation.
 
----
-If your question is not answered here, please consult the full documentation or reach out to our support team.
+## What happens when a renewal fails?
+
+The subscription becomes `past_due` and `billing:dunning` retries it on the schedule in `billing.dunning`. When retries run out, it's suspended, and later cancelled. See [Customization](./customization.md#dunning).
+
+## Does it create invoices for me?
+
+No. `BillingInvoice` is there for your app to create invoices. When a payment for an invoice succeeds, the package marks it paid, and admins can view invoices and open a printable version (**Print / PDF**, which you save as a PDF from the browser). Creating them is up to your app.
+
+## Can I customize the admin UI or the invoice PDF?
+
+Yes: publish the views with `php artisan vendor:publish --tag=billing-views`. Company details on invoices come from the `billing.invoice` settings. See [Customization](./customization.md#admin-views-and-theme).
+
+## Can I use a gateway other than M-Pesa?
+
+Yes, by writing a driver. M-Pesa is the only built-in one. See [Customization](./customization.md#payment-drivers).
+
+## Can teams or organizations be billed instead of users?
+
+Yes. Add the `Billable` trait to any model. See [Customization](./customization.md#the-billable-model).
+
+## Is it production-ready?
+
+The payment, renewal, trial and dunning flows are covered by the test suite. Before going live, read [Known Limitations](./known-limitations.md). The most important item there: webhooks aren't verified yet, so restrict the webhook routes to Safaricom's IP addresses.
+
+## How do I update it?
+
+Run `composer update smartguycodes/billing`, then read the [Changelog](./changelog.md) for anything that needs action. Publish and run any new migrations.
+
+## How do I get help?
+
+Open an issue on [GitHub](https://github.com/SmartGuyCodes/smart-billing/issues). Include your PHP, Laravel and package versions, whether you're on sandbox or production, and the relevant lines from `billing.log`. Remove phone numbers and credentials first.
+
+## How do I report a security problem?
+
+Don't open a public issue. Report it privately, through GitHub's **Security → Report a vulnerability** or by email, as described in [SECURITY.md](../SECURITY.md).

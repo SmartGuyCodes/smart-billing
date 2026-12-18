@@ -35,7 +35,15 @@ $user->onTrial();
 
 $user->cancelSubscription();                   // keeps access until the period ends
 $user->cancelSubscription(immediately: true);
+
+$subscription = $user->activeSubscription();   // or null
+$subscription->daysUntilRenewal();
+$subscription->isActive();
+$subscription->onGracePeriod();                // cancelled, but the paid period hasn't ended
+$subscription->resume();                       // only while onGracePeriod()
 ```
+
+From your own code you can override a plan's trial: `$user->subscribeTo('pro', ['trial_days' => 30])`. The API always uses the plan's trial.
 
 How the billing cycle runs:
 
@@ -50,7 +58,7 @@ use SmartGuyCodes\Billing\Facades\Billing;
 
 Billing::initiate($user, ['amount' => 999, 'account_number' => '0712345678']);
 Billing::verify($transaction);            // poll the gateway for a transaction's status
-Billing::refund($transaction);
+Billing::refund($transaction);           // completed payments only; M-Pesa confirms later
 
 Billing::subscribe($user, 'pro');
 Billing::changePlan($subscription, 'enterprise');

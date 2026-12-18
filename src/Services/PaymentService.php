@@ -198,18 +198,98 @@ class PaymentService
     }
 
     /**
-     * Issue a refund for a completed transaction.
+     * Refund a completed transaction.
+     *
+     * A driver that refunds at once returns a completed result, and the
+     * transaction becomes refunded. One that answers later (M-Pesa) returns a
+     * pending result: the request is stored in meta.refund, and
+     * handleRefundResult() settles it when the gateway's result arrives.
      */
     public function refund(BillingTransaction $transaction, ?float $amount = null): PaymentResult
     {
-        $refundAmount = $amount ?? $transaction->amount;
+        $refundAmount = (float) ($amount ?? $transaction->amount);
+        $pending      = data_get($transaction->meta, 'refund');
+
+        $refusal = match (true) {
+            ! $transaction->isCompleted()
+                => 'Only completed payments can be refunded.',
+            $refundAmount <= 0 || $refundAmount > (float) $transaction->amount
+                => 'The refund must be more than 0 and no more than the payment.',
+            ($pending['status'] ?? null) === 'pending'
+                && now()->subHour()->lt($pending['requested_at'] ?? now())
+                => 'A refund for this payment is already waiting for confirmation.',
+            default => null,
+        };
+
+        if ($refusal) {
+            return PaymentResult::failed($transaction->reference_no, $refusal);
+        }
+
         $driver = $this->manager->driver($transaction->driver);
         $result = $driver->refund($transaction->gateway_ref ?? $transaction->reference_no, $refundAmount);
 
-        if ($result->success) {
-            $transaction->update(['status' => 'refunded', 'meta' => array_merge($transaction->meta ?? [], ['refund' => $result->raw])]);
+        if (! $result->success) {
+            return $result;
         }
 
+        $refund = [
+            'status'          => $result->isCompleted() ? 'completed' : 'pending',
+            'amount'          => $refundAmount,
+            'conversation_id' => $result->checkoutRequestId,
+            'requested_at'    => now()->toIso8601String(),
+            'response'        => $result->raw,
+        ];
+
+        $transaction->update(array_filter([
+            'status' => $result->isCompleted() ? 'refunded' : null,
+            'meta'   => array_merge($transaction->meta ?? [], ['refund' => $refund]),
+        ]));
+
         return $result;
+    }
+
+    /**
+     * Settle a pending refund from the gateway's result (M-Pesa: the B2C
+     * result URL). Matched by the conversation id stored by refund(), and
+     * only while that refund is pending, so a repeated result changes nothing.
+     */
+    public function handleRefundResult(array $payload, ?string $driver = null): ?BillingTransaction
+    {
+        $driverInstance = $this->manager->driver($driver);
+
+        if (! method_exists($driverInstance, 'handleReversalResult')) {
+            return null;
+        }
+
+        $result         = $driverInstance->handleReversalResult($payload);
+        $conversationId = $result->checkoutRequestId ?? $result->reference;
+
+        if (! filled($conversationId)) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($result, $conversationId) {
+            $transaction = BillingTransaction::where('meta->refund->conversation_id', $conversationId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $transaction || data_get($transaction->meta, 'refund.status') !== 'pending') {
+                return null;
+            }
+
+            $refund = array_merge($transaction->meta['refund'], [
+                'status'     => $result->isCompleted() ? 'completed' : 'failed',
+                'receipt'    => $result->gatewayRef,
+                'message'    => $result->message,
+                'settled_at' => now()->toIso8601String(),
+            ]);
+
+            $transaction->update(array_filter([
+                'status' => $result->isCompleted() ? 'refunded' : null,
+                'meta'   => array_merge($transaction->meta, ['refund' => $refund]),
+            ]));
+
+            return $transaction;
+        });
     }
 }

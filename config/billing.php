@@ -35,12 +35,18 @@ return [
             'shortcode'         => getenv('MPESA_SHORTCODE'),
             'passkey'           => getenv('MPESA_PASSKEY'),
             'type'              => getenv('MPESA_TYPE') ?: 'paybill', // paybill | till
-            'callback_url'      => getenv('MPESA_CALLBACK_URL'),
-            'timeout_url'       => getenv('MPESA_TIMEOUT_URL'),
-            'c2b_validation_url'=> getenv('MPESA_C2B_VALIDATION_URL'),
-            'c2b_confirmation_url' => getenv('MPESA_C2B_CONFIRMATION_URL'),
+            // Public HTTPS URLs Safaricom calls. The package serves them under
+            // /api/webhooks/mobile/*: Safaricom rejects URLs containing "mpesa".
+            'callback_url'      => getenv('MPESA_CALLBACK_URL'),          // .../stk-callback
+            'c2b_validation_url'=> getenv('MPESA_C2B_VALIDATION_URL'),    // .../c2b/validate
+            'c2b_confirmation_url' => getenv('MPESA_C2B_CONFIRMATION_URL'), // .../c2b/confirm
+            'b2c_result_url'    => getenv('MPESA_B2C_RESULT_URL'),        // .../b2c/result (refund results)
+            'b2c_timeout_url'   => getenv('MPESA_B2C_TIMEOUT_URL'),       // .../b2c/timeout
+            // Refunds (reversals): an API operator, and Safaricom's public
+            // certificate (.cer from the Daraja portal) to encrypt its password.
             'initiator_name'    => getenv('MPESA_INITIATOR_NAME'),
             'initiator_password'=> getenv('MPESA_INITIATOR_PASSWORD'),
+            'certificate_path'  => getenv('MPESA_CERT_PATH'),
             'timeout_seconds'   => 60,
             'retry_attempts'    => 3,
             'retry_delay'       => 300, // seconds between retries

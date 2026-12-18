@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/SmartGuyCodes/smart-billing/security/advisories/new
+    about: Please report security problems privately, never in a public issue.
+  - name: Documentation
+    url: https://github.com/SmartGuyCodes/smart-billing/tree/main/docs
+    about: Installation, configuration, the API, going live and the FAQ.
