@@ -22,9 +22,11 @@
             $now       = now();
             $status    = $trialDays > 0 ? 'trialing' : 'active';
 
-            $trialEnd  = $trialDays > 0 ? $now->copy()->addDays($trialDays) : null;
-            $periodStart = $trialEnd ?? $now;
-            $periodEnd   = $this->calculatePeriodEnd($periodStart, $plan->interval);
+            // A trial is the first period: it ends when the first charge is due,
+            // so billing:renewals converts it to paid when the trial runs out.
+            $trialEnd    = $trialDays > 0 ? $now->copy()->addDays($trialDays) : null;
+            $periodStart = $now;
+            $periodEnd   = $trialEnd ?? $this->calculatePeriodEnd($now, $plan->interval);
 
             // Cancel any existing active subscription
             $this->cancelExisting($billable);
@@ -83,7 +85,7 @@
          */
         public function getDueForRenewal(int $withinDays = 0): \Illuminate\Database\Eloquent\Collection
         {
-            return BillingSubscription::active()
+            return BillingSubscription::renewable()
                 ->where('current_period_end', '<=', now()->addDays($withinDays))
                 ->with('plan', 'billable')
                 ->get();

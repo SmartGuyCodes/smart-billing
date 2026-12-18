@@ -16,7 +16,7 @@ class ProcessRenewalsCommand extends Command
     {
         $dryRun = $this->option('dry-run');
 
-        $due = BillingSubscription::active()
+        $due = BillingSubscription::renewable()
             ->where('current_period_end', '<=', now())
             ->with(['plan', 'billable'])
             ->get();

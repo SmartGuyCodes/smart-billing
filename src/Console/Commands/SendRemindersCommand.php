@@ -22,7 +22,7 @@ class SendRemindersCommand extends Command
         $sent = 0;
 
         foreach ($daysBefore as $days) {
-            $subscriptions = BillingSubscription::active()
+            $subscriptions = BillingSubscription::renewable()
                 ->whereDate('current_period_end', now()->addDays($days)->toDateString())
                 ->with(['billable', 'plan'])
                 ->get();
