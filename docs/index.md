@@ -10,6 +10,7 @@ Welcome to the official documentation for **Smart Billing**. This guide will hel
 - [Configuration](configuration.md)
 - [Usage Guide](usage.md)
 - [API Reference](api.md)
+- [Customization](customization.md)
 - [FAQ](faq.md)
 - [Changelog](changelog.md)
 

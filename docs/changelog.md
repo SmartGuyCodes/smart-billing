@@ -50,6 +50,7 @@ The Smart Billing package was developed to address the need for a robust, develo
 - `billing.log_level` (`BILLING_LOG_LEVEL`) sets the level of the default `billing` log channel.
 - The single-page plan form and the template wizard link to each other.
 - A Pest + Testbench test suite.
+- Documentation: an HTTP API reference (`docs/api.md`) and a customization guide (`docs/customization.md`).
 
 ### Fixed
 
