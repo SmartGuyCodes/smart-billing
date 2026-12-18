@@ -28,7 +28,7 @@ class PaymentController extends Controller
     public function initiate(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'amount'           => 'required|numeric|min:1',
+            'amount'           => 'required_without_all:subscription_id,invoice_id|numeric|min:1',
             'account_number'   => 'required|string',
             'account_type'     => 'required|in:mobile,bank,card',
             'transaction_type' => 'required|in:income,expense',
@@ -39,12 +39,32 @@ class PaymentController extends Controller
             'invoice_id'       => 'nullable|integer',
         ]);
 
+        $user = $request->user();
+
+        // A successful payment marks its invoice paid and renews its
+        // subscription, so both must belong to this user, and the amount
+        // comes from them, never from the client.
+        if (! empty($validated['invoice_id'])) {
+            $invoice = $user->billingInvoices()->findOrFail($validated['invoice_id']);
+
+            if (! in_array($invoice->status, ['unpaid', 'overdue'], true)) {
+                return response()->json(['message' => 'This invoice cannot be paid.'], 422);
+            }
+
+            $validated['amount']          = $invoice->total;
+            $validated['subscription_id'] = $invoice->subscription_id;
+        } elseif (! empty($validated['subscription_id'])) {
+            $subscription = $user->billingSubscriptions()->with('plan')->findOrFail($validated['subscription_id']);
+
+            $validated['amount'] = $subscription->plan->price;
+        }
+
         // For M-Pesa, phone = account_number when account_type is mobile
         if ($validated['account_type'] === 'mobile') {
             $validated['phone'] = $validated['account_number'];
         }
 
-        $result = $this->paymentService->initiate($request->user(), $validated);
+        $result = $this->paymentService->initiate($user, $validated);
 
         return response()->json($result->toArray(), $result->success ? 200 : 422);
     }
@@ -52,11 +72,9 @@ class PaymentController extends Controller
     /**
      * GET /api/billing/transactions/{ref}
      */
-    public function status(string $ref): JsonResponse
+    public function status(Request $request, string $ref): JsonResponse
     {
-        $transaction = BillingTransaction::where('reference_no', $ref)
-            ->where('billable_id', auth()->id())
-            ->firstOrFail();
+        $transaction = $this->findOwnTransaction($request, $ref);
 
         return response()->json([
             'reference_no'      => $transaction->reference_no,
@@ -80,14 +98,25 @@ class PaymentController extends Controller
      * POST /api/billing/transactions/{ref}/verify
      * Manually poll the gateway for the transaction status.
      */
-    public function verify(string $ref): JsonResponse
+    public function verify(Request $request, string $ref): JsonResponse
     {
-        $transaction = BillingTransaction::where('reference_no', $ref)
-            ->where('billable_id', auth()->id())
-            ->firstOrFail();
+        $transaction = $this->findOwnTransaction($request, $ref);
 
         $result = $this->paymentService->verify($transaction);
 
         return response()->json($result->toArray());
+    }
+
+    /**
+     * Look up a transaction through the user's own morph relation, which
+     * matches billable_type as well as billable_id: a User #5 must not see
+     * a Team #5's transactions.
+     */
+    protected function findOwnTransaction(Request $request, string $ref): BillingTransaction
+    {
+        return $request->user()
+            ->billingTransactions()
+            ->where('reference_no', $ref)
+            ->firstOrFail();
     }
 }
