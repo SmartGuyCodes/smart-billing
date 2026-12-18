@@ -25,7 +25,8 @@ class InvoiceController extends Controller
         $stats = [
             'paid_total'   => BillingInvoice::paid()->sum('total'),
             'unpaid_total' => BillingInvoice::unpaid()->sum('total'),
-            'overdue'      => BillingInvoice::overdue()->count(),
+            'overdue'       => BillingInvoice::overdue()->count(),
+            'overdue_total' => BillingInvoice::overdue()->sum('total'),
         ];
 
         return view('billing::admin.invoices.index', compact('invoices', 'stats'));

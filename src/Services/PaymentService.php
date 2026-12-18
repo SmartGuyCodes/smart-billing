@@ -74,7 +74,7 @@ class PaymentService
     /**
      * Handle inbound callback from gateway.
      */
-    public function handleCallback(array $payload, string $driver = null): PaymentResult
+    public function handleCallback(array $payload, ?string $driver = null): PaymentResult
     {
         $driverInstance = $this->manager->driver($driver);
         $result = $driverInstance->handleCallback($payload);
