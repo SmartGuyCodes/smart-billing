@@ -1,6 +1,6 @@
 <?php
 
-use SmartGuyCodes\Billing\Tests\Fixtures\User;
+use SmartGuyCodes\Billing\Models\BillingPlan;
 
 beforeEach(function () {
     $this->admin = createUser(['is_admin' => true]);
@@ -49,3 +49,34 @@ it('starts in the configured theme, with one theme script', function (string $co
         ->and($html)->toContain('|| "' . $configured . '";')
         ->and(substr_count($html, '[data-theme="light"] {'))->toBe(1);
 })->with(['system', 'dark', 'light']);
+
+it('links the single-page plan form and the template wizard to each other', function () {
+    $this->actingAs($this->admin)->get(route('billing.admin.plans.create'))
+        ->assertOk()
+        ->assertSee(route('billing.admin.plans.add'), false)
+        ->assertSee('Start from a template');
+
+    $this->actingAs($this->admin)->get(route('billing.admin.plans.add'))
+        ->assertOk()
+        ->assertSee(route('billing.admin.plans.create'), false)
+        ->assertSee('Use the single-page form');
+});
+
+it('creates a plan from the form fields both pages submit', function () {
+    $this->actingAs($this->admin)
+        ->post(route('billing.admin.plans.store'), [
+            'name'       => 'Growth',
+            'slug'       => 'growth',
+            'price'      => 4999,
+            'interval'   => 'monthly',
+            'trial_days' => 7,
+            'features'   => ['Up to 50 users', 'API access'],
+            'is_active'  => '1',
+        ])
+        ->assertRedirect(route('billing.admin.plans.index'));
+
+    $plan = BillingPlan::where('slug', 'growth')->firstOrFail();
+    expect($plan->price)->toBe(4999.0)
+        ->and($plan->features)->toBe(['Up to 50 users', 'API access'])
+        ->and($plan->is_active)->toBeTrue();
+});

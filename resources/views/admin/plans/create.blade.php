@@ -103,7 +103,10 @@
         <h1 class="page-title">Create Plan</h1>
         <p class="page-subtitle">Define a new subscription tier — preview updates live as you type</p>
     </div>
-    <a href="{{ route('billing.admin.plans.index') }}" class="btn btn-outline">← Back</a>
+    <div style="display:flex;gap:8px;">
+        <a href="{{ route('billing.admin.plans.add') }}" class="btn btn-ghost">Start from a template</a>
+        <a href="{{ route('billing.admin.plans.index') }}" class="btn btn-outline">← Back</a>
+    </div>
 </div>
 
 @if($errors->any())

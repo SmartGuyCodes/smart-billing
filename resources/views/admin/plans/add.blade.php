@@ -215,7 +215,10 @@
             <h1 class="page-title">Add Plan</h1>
             <p class="page-subtitle">Use a template or start from scratch — takes about 60 seconds</p>
         </div>
-        <a href="{{ route('billing.admin.plans.index') }}" class="btn btn-outline">← Back</a>
+        <div style="display:flex;gap:8px;">
+            <a href="{{ route('billing.admin.plans.create') }}" class="btn btn-ghost">Use the single-page form</a>
+            <a href="{{ route('billing.admin.plans.index') }}" class="btn btn-outline">← Back</a>
+        </div>
     </div>
 
     @if($errors->any())
