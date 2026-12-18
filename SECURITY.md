@@ -42,7 +42,7 @@ If you research security in good faith, stick to your own accounts and the Daraj
 
 ## Running Smart Billing safely
 
-- Restrict `/api/billing/webhooks/*` to Safaricom's IP addresses until webhook verification is added.
+- Restrict `/api/webhooks/mobile/*` to Safaricom's IP addresses until webhook verification is added.
 - Keep `billing.admin` in `BILLING_DASHBOARD_MIDDLEWARE`.
 - Keep M-Pesa credentials in `.env` or a secrets manager, never in git.
 - Treat `storage/logs/billing.log` as personal data: it contains customers' phone numbers.

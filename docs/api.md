@@ -121,7 +121,7 @@ Content-Type: application/json
 }
 ```
 
-`pending` means the customer has a prompt on their phone. The final result arrives later through the [STK callback](#post-apibillingwebhooksmpesacallback). Poll [the transaction](#get-apibillingtransactionsref) with `reference` to show the outcome.
+`pending` means the customer has a prompt on their phone. The final result arrives later through the [STK callback](#post-apiwebhooksmobilestk-callback). Poll [the transaction](#get-apibillingtransactionsref) with `reference` to show the outcome.
 
 When the payment completes:
 
@@ -257,38 +257,50 @@ Safaricom calls these URLs. Point the matching `MPESA_*_URL` settings at them (s
 
 | Route | Setting | Route name |
 |---|---|---|
-| `POST /api/billing/webhooks/mpesa/callback` | `MPESA_CALLBACK_URL` | `billing.webhooks.mpesa.callback` |
-| `POST /api/billing/webhooks/mpesa/timeout` | `MPESA_TIMEOUT_URL` | `billing.webhooks.mpesa.timeout` |
-| `POST /api/billing/webhooks/mpesa/validation` | `MPESA_C2B_VALIDATION_URL` | `billing.webhooks.mpesa.validation` |
-| `POST /api/billing/webhooks/mpesa/confirmation` | `MPESA_C2B_CONFIRMATION_URL` | `billing.webhooks.mpesa.confirmation` |
+| `POST /api/webhooks/mobile/stk-callback` | `MPESA_CALLBACK_URL` | `billing.webhooks.mobile.stk-callback` |
+| `POST /api/webhooks/mobile/c2b/validate` | `MPESA_C2B_VALIDATION_URL` | `billing.webhooks.mobile.c2b.validate` |
+| `POST /api/webhooks/mobile/c2b/confirm` | `MPESA_C2B_CONFIRMATION_URL` | `billing.webhooks.mobile.c2b.confirm` |
+| `POST /api/webhooks/mobile/b2c/result` | `MPESA_B2C_RESULT_URL` | `billing.webhooks.mobile.b2c.result` |
+| `POST /api/webhooks/mobile/b2c/timeout` | `MPESA_B2C_TIMEOUT_URL` | `billing.webhooks.mobile.b2c.timeout` |
+
+The paths avoid words Safaricom rejects in callback URLs (*mpesa*, *safaricom*, *exe*, *exec*, *cmd*, *sql*, *query*), and a test keeps it that way.
 
 Every payload is logged to the `billing` log channel. The logs therefore contain customers' phone numbers.
 
-### `POST /api/billing/webhooks/mpesa/callback`
+### `POST /api/webhooks/mobile/stk-callback`
 
 This is the STK Push result. The package finds the transaction by `CheckoutRequestID`:
 
 - `ResultCode` 0 marks the transaction `completed`, marks its invoice paid, renews its subscription, and fires `PaymentCompleted` and `SubscriptionRenewed`.
-- Any other `ResultCode` marks the transaction `failed` and fires `PaymentFailed`. If the transaction was a renewal whose period has ended, the subscription moves to `past_due` and dunning takes over.
+- Any other `ResultCode` marks the transaction `failed` and fires `PaymentFailed`. This includes a customer who cancels or ignores the prompt. If the transaction was a renewal whose period has ended, the subscription moves to `past_due` and dunning takes over.
 
 Callbacks are idempotent. Only a `pending` transaction is updated, so a callback Safaricom sends twice can't renew a subscription twice. A late failure can't undo a completed payment either. A callback for an unknown checkout id is ignored.
 
 The response is `{"ResultCode": 0, "ResultDesc": "Accepted"}`. If processing throws, it is `500` with `{"ResultCode": 1, "ResultDesc": "Failed"}`.
 
-### `POST /api/billing/webhooks/mpesa/timeout`
-
-This is logged and acknowledged. It does not change the transaction, which stays `pending`. Use [verify](#post-apibillingtransactionsrefverify) to check it.
-
-### `POST /api/billing/webhooks/mpesa/validation`
+### `POST /api/webhooks/mobile/c2b/validate`
 
 This is the C2B validation step. It logs the payload and always accepts the payment (`ResultCode` 0). To reject payments, for example for unknown account numbers, see [Customization](./customization.md#c2b-validation).
 
-### `POST /api/billing/webhooks/mpesa/confirmation`
+### `POST /api/webhooks/mobile/c2b/confirm`
 
 This is a C2B (Paybill/Till) payment confirmation. It is always acknowledged with `ResultCode` 0.
 
 > **Known limitation:** the confirmation is matched by using `BillRefNumber` as the checkout id, so it almost never finds a transaction. Customers who pay through Paybill directly are not credited automatically yet.
 
+### `POST /api/webhooks/mobile/b2c/result`
+
+This is Safaricom's result for a refund (transaction reversal). The package finds the refund by the `ConversationID` it stored when the refund was requested:
+
+- `ResultCode` 0 marks the transaction `refunded` and stores the reversal's `TransactionID` as the refund receipt.
+- Any other `ResultCode` marks the refund failed, with Safaricom's `ResultDesc` as the reason. The transaction stays `completed`.
+
+Only a pending refund is updated, so a repeated result changes nothing. A result for an unknown conversation id is ignored.
+
+### `POST /api/webhooks/mobile/b2c/timeout`
+
+Safaricom calls this when it couldn't process a refund request in time. It's logged and acknowledged, and the refund stays pending. An admin can request the refund again after an hour.
+
 ### Security
 
-The webhook routes are public, and payloads are **not yet verified**: there's no IP allowlist or shared secret (`billing.webhooks.secret` exists but isn't used yet). The callback amount is not compared with the transaction amount either. Until verification is added, you can restrict these routes to [Safaricom's IP addresses](https://developer.safaricom.co.ke/) at your web server or firewall.
+The webhook routes are public, and payloads are **not yet verified**: there's no IP allowlist or shared secret (`billing.webhooks.secret` exists but isn't used yet). The callback amount is not compared with the transaction amount either. Until verification is added, restrict these routes to Safaricom's IP addresses at your web server or firewall (see [Going Live](./going-live.md#5-protect-the-webhook-routes)).

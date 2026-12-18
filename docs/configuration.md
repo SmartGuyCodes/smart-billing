@@ -51,12 +51,15 @@ MPESA_CONSUMER_SECRET=
 MPESA_SHORTCODE=
 MPESA_PASSKEY=
 MPESA_TYPE=paybill                  # paybill | till
-MPESA_CALLBACK_URL=https://your-app.test/api/billing/webhooks/mpesa/callback
-MPESA_TIMEOUT_URL=https://your-app.test/api/billing/webhooks/mpesa/timeout
-MPESA_C2B_VALIDATION_URL=https://your-app.test/api/billing/webhooks/mpesa/validation
-MPESA_C2B_CONFIRMATION_URL=https://your-app.test/api/billing/webhooks/mpesa/confirmation
-MPESA_INITIATOR_NAME=               # for reversals (refunds)
+MPESA_CALLBACK_URL=https://your-app.test/api/webhooks/mobile/stk-callback
+MPESA_C2B_VALIDATION_URL=https://your-app.test/api/webhooks/mobile/c2b/validate
+MPESA_C2B_CONFIRMATION_URL=https://your-app.test/api/webhooks/mobile/c2b/confirm
+## M-Pesa refunds (reversals)
+MPESA_B2C_RESULT_URL=https://your-app.test/api/webhooks/mobile/b2c/result
+MPESA_B2C_TIMEOUT_URL=https://your-app.test/api/webhooks/mobile/b2c/timeout
+MPESA_INITIATOR_NAME=               # API operator from the M-Pesa business portal
 MPESA_INITIATOR_PASSWORD=
+MPESA_CERT_PATH=                    # absolute path to Safaricom's .cer (sandbox or production)
 
 ## Other gateways: config entries for your own drivers (no built-in driver yet)
 COOP_ENV=sandbox
@@ -109,7 +112,7 @@ Settings marked *not used yet* exist in the file but nothing reads them, so chan
 | Key | Meaning |
 |---|---|
 | `drivers` | Gateway settings, by driver name |
-| `drivers.mpesa` | The built-in Safaricom Daraja driver: the `MPESA_*` variables above. `type` is `paybill` or `till`. `timeout_seconds` (60) is the HTTP timeout. `retry_attempts` and `retry_delay` are *not used yet* |
+| `drivers.mpesa` | The built-in Safaricom Daraja driver: the `MPESA_*` variables above. `type` is `paybill` or `till`. `b2c_result_url`, `b2c_timeout_url`, `initiator_name`, `initiator_password` and `certificate_path` are needed only for refunds. `timeout_seconds` (60) is the HTTP timeout. `retry_attempts` and `retry_delay` are *not used yet* |
 | `drivers.coop` | Co-op Bank STK settings, for your own driver |
 | `drivers.airtel` | Airtel Money settings, for your own driver |
 | `drivers.paypal` | PayPal settings, for your own driver |

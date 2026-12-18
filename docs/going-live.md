@@ -8,7 +8,7 @@ This page takes you from the Daraja sandbox to real payments. Work through it in
 
 1. Make sure your business has an M-Pesa **Paybill** or **Till** number, and that you can sign in to the [Safaricom Developer Portal](https://developer.safaricom.co.ke/) as its administrator.
 2. Use the portal's **Go Live** process to link your app to the shortcode. Safaricom emails the production **consumer key**, **consumer secret** and **passkey** (the passkey is needed for STK Push).
-3. Refunds (reversals) would also need an **initiator** (API operator) username and password, created on the M-Pesa business portal. Refunds [don't work yet](./known-limitations.md#payments), so you can leave this for later.
+3. For refunds (reversals), also create an **API operator** (initiator) with a username and password on the M-Pesa business portal, and download Safaricom's **production certificate** (`.cer`) from the Daraja portal. See [step 4](#4-set-up-refunds).
 
 Keep these in `.env` or your secrets manager. Never commit them.
 
@@ -32,33 +32,34 @@ Then rebuild the config cache (`php artisan config:cache`). The driver caches it
 Safaricom only calls **public HTTPS** URLs in production: no `localhost`, no plain HTTP, no self-signed certificates.
 
 ```bash
-MPESA_CALLBACK_URL=https://your-app.co.ke/api/billing/webhooks/mpesa/callback
-MPESA_TIMEOUT_URL=https://your-app.co.ke/api/billing/webhooks/mpesa/timeout
+MPESA_CALLBACK_URL=https://your-app.co.ke/api/webhooks/mobile/stk-callback
+MPESA_C2B_VALIDATION_URL=https://your-app.co.ke/api/webhooks/mobile/c2b/validate
+MPESA_C2B_CONFIRMATION_URL=https://your-app.co.ke/api/webhooks/mobile/c2b/confirm
 ```
 
 Test that the callback URL is reachable from outside your network. A `POST` with an empty JSON body should get a JSON response, not a redirect, a login page or a CSRF error.
 
-### Safaricom's URL keyword rule
+Safaricom rejects URLs that contain certain words, in any letter case: **mpesa, m-pesa, safaricom, exe, exec, cmd, sql, query**. The package's paths avoid them. If you put the app under a domain or path of your own, check that it avoids them too: `https://mpesa.your-app.co.ke/…` would be rejected.
 
-Safaricom rejects URLs that contain certain words, in any letter case: **mpesa, m-pesa, safaricom, exe, exec, cmd, sql, query**. The package's routes contain `mpesa`. This is documented for **C2B** URL registration, and some developers report it for other callbacks too. See [Known Limitations](./known-limitations.md#payments).
+## 4. Set up refunds
 
-If Safaricom rejects your URLs, or callbacks never arrive, add routes without those words that point to the package's handlers:
+Refunds use M-Pesa's transaction reversal. Safaricom answers asynchronously: the admin's **Refund** button sends the request, and the payment becomes `refunded` when Safaricom's result arrives on the B2C result URL.
 
-```php
-// routes/api.php
-use SmartGuyCodes\Billing\Http\Controllers\Api\WebhookController;
-
-Route::prefix('api/payments/hooks')->group(function () {
-    Route::post('stk',     [WebhookController::class, 'mpesaCallback']);
-    Route::post('timeout', [WebhookController::class, 'mpesaTimeout']);
-    Route::post('c2b/validate', [WebhookController::class, 'mpesaValidation']);
-    Route::post('c2b/confirm',  [WebhookController::class, 'mpesaConfirmation']);
-});
+```bash
+MPESA_B2C_RESULT_URL=https://your-app.co.ke/api/webhooks/mobile/b2c/result
+MPESA_B2C_TIMEOUT_URL=https://your-app.co.ke/api/webhooks/mobile/b2c/timeout
+MPESA_INITIATOR_NAME=…               # the API operator's username
+MPESA_INITIATOR_PASSWORD=…
+MPESA_CERT_PATH=/etc/billing/mpesa-production.cer
 ```
 
-Then set `MPESA_CALLBACK_URL=https://your-app.co.ke/api/payments/hooks/stk`, and so on.
+- `MPESA_CERT_PATH` is the absolute path to Safaricom's public certificate. Use the **production** certificate in production and the **sandbox** one in the sandbox: a mismatch makes Safaricom reject the request. Keep the file outside your web root.
+- The API operator needs the reversal permission on your shortcode. Ask Safaricom if the request is refused with an initiator error.
+- Without these settings, refunds fail with a message naming the missing setting. Payments still work.
 
-## 4. Protect the webhook routes
+The admin transaction page shows each refund's status: pending, completed (with the reversal receipt), or failed (with Safaricom's reason). If a refund stays pending, an admin can request it again after an hour.
+
+## 5. Protect the webhook routes
 
 Webhook payloads [aren't verified yet](./known-limitations.md#security), so restrict the webhook routes to Safaricom's servers:
 
@@ -66,7 +67,7 @@ Webhook payloads [aren't verified yet](./known-limitations.md#security), so rest
 - Allow only those addresses to reach your webhook paths, in your web server, load balancer or firewall. If your app is behind a proxy or CDN, filter on the real client IP, not the proxy's.
 - Keep sandbox testing on a separate environment: sandbox callbacks come from other addresses.
 
-## 5. Run the scheduler and a queue
+## 6. Run the scheduler and a queue
 
 Renewals, dunning and reminders only happen if the scheduler runs:
 
@@ -86,13 +87,13 @@ Run `php artisan billing:renewals --dry-run` once to see what would be charged.
 
 Event listeners run while Safaricom waits for the callback response. Make slow listeners (emails, CRM calls) queued (`ShouldQueue`) and run a queue worker, so the callback answers quickly.
 
-## 6. Lock down the admin UI
+## 7. Lock down the admin UI
 
 - `BILLING_DASHBOARD_MIDDLEWARE` must include `billing.admin`.
 - Define `isBillingAdmin()` on your user model so only the right people get in ([Customization](./customization.md#admin-access)).
-- Admins can see every customer's payments, and refunds will move real money once they work: give admin access to as few people as possible.
+- Admins can see every customer's payments and refund them, which moves real money: give admin access to as few people as possible.
 
-## 7. Logs and personal data
+## 8. Logs and personal data
 
 `storage/logs/billing.log` records every webhook payload, including phone numbers. Kenya's Data Protection Act applies to that data:
 
@@ -100,13 +101,13 @@ Event listeners run while Safaricom waits for the callback response. Make slow l
 - Keep them only as long as you need. The default channel keeps 14 days.
 - Don't paste them into public issues.
 
-## 8. Do a real test payment
+## 9. Do a real test payment
 
 1. Create a cheap plan, or charge `1` shilling to your own phone: `$user->charge(['amount' => 1, 'account_number' => '07…'])`.
 2. Confirm the STK prompt arrives and pay it.
 3. Check that the transaction turns `completed` in the admin UI, with an M-Pesa receipt number as `gateway_ref`.
 4. Check `billing.log` for the callback.
-5. Refunds don't work from the package yet, so reverse the test payment from the M-Pesa business portal if you need to.
+5. Refund it from the admin UI, and check that it turns `refunded` once Safaricom's result arrives.
 
 If the transaction stays `pending`, see [the FAQ](./faq.md#why-does-a-payment-stay-pending).
 
@@ -116,8 +117,8 @@ If the transaction stays `pending`, see [the FAQ](./faq.md#why-does-a-payment-st
 
 - [ ] Production consumer key, secret, shortcode and passkey in `.env`
 - [ ] `MPESA_ENV=production`, config and cache cleared
-- [ ] Callback and timeout URLs are public HTTPS and reachable
-- [ ] No blocked keywords in URLs you register (aliases set up if needed)
+- [ ] Callback URLs are public HTTPS, reachable, and free of words Safaricom rejects
+- [ ] Refunds: B2C result and timeout URLs, API operator and `MPESA_CERT_PATH` set
 - [ ] Webhook routes restricted to Safaricom's IP addresses
 - [ ] Scheduler running the three `billing:*` commands
 - [ ] Queue worker running for slow listeners

@@ -42,7 +42,7 @@ MPESA_CONSUMER_KEY=
 MPESA_CONSUMER_SECRET=
 MPESA_SHORTCODE=
 MPESA_PASSKEY=
-MPESA_CALLBACK_URL=https://yourapp.com/api/billing/webhooks/mpesa/callback
+MPESA_CALLBACK_URL=https://yourapp.com/api/webhooks/mobile/stk-callback
 ```
 
 ## 4. Make your model billable

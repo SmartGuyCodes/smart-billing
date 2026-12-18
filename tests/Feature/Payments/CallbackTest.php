@@ -86,7 +86,7 @@ it('does not let a late failure undo a completed payment', function () {
 it('acknowledges Safaricom on the webhook route', function () {
     $transaction = createTransaction($this->customer, ['checkout_request_id' => 'ws_CO_6']);
 
-    $this->postJson(route('billing.webhooks.mpesa.callback'), stkSuccessCallback('ws_CO_6', 'RCPT6'))
+    $this->postJson(route('billing.webhooks.mobile.stk-callback'), stkSuccessCallback('ws_CO_6', 'RCPT6'))
         ->assertOk()
         ->assertExactJson(['ResultCode' => 0, 'ResultDesc' => 'Accepted']);
 

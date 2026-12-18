@@ -32,7 +32,7 @@ charge() or POST /pay ──▶ save transaction (pending)
                           send STK Push ─────────────────▶ prompt on the phone
                 ◀──────── return reference + checkout id
                                                            customer enters PIN
-                          callback ◀───────────────────── POST /webhooks/mpesa/callback
+                          callback ◀───────────── POST /api/webhooks/mobile/stk-callback
                           find transaction by checkout id
                           mark completed or failed
                           invoice → paid, subscription → renewed

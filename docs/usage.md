@@ -58,7 +58,7 @@ use SmartGuyCodes\Billing\Facades\Billing;
 
 Billing::initiate($user, ['amount' => 999, 'account_number' => '0712345678']);
 Billing::verify($transaction);            // poll the gateway for a transaction's status
-Billing::refund($transaction);
+Billing::refund($transaction);           // completed payments only; M-Pesa confirms later
 
 Billing::subscribe($user, 'pro');
 Billing::changePlan($subscription, 'enterprise');

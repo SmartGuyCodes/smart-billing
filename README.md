@@ -26,7 +26,7 @@
 ## Quickstart
 
 1. **Install:** `composer require smartguycodes/billing && php artisan billing:install`
-2. **Add your Daraja keys** to `.env`: `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, and a public HTTPS `MPESA_CALLBACK_URL` ending in `/api/billing/webhooks/mpesa/callback`
+2. **Add your Daraja keys** to `.env`: `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, and a public HTTPS `MPESA_CALLBACK_URL` ending in `/api/webhooks/mobile/stk-callback`
 3. **Make users billable:** add `use SmartGuyCodes\Billing\Concerns\Billable;` and `use Billable;` to your `User` model
 4. **Create a plan:** `\SmartGuyCodes\Billing\Models\BillingPlan::create(['name' => 'Pro', 'slug' => 'pro', 'price' => 2999, 'interval' => 'monthly']);` (or in the admin at `/billing-admin/plans`)
 5. **Charge a customer:** `$user->charge(['amount' => 2999, 'account_number' => '0712345678']);` sends an STK push; `$user->subscribeTo('pro')` starts a subscription

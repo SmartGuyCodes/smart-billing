@@ -4,15 +4,18 @@ use Illuminate\Support\Facades\Route;
 use SmartGuyCodes\Billing\Http\Controllers\Api;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// M-Pesa Callbacks (no auth — Safaricom calls these directly)
+// Mobile money callbacks (no auth — Safaricom calls these directly)
+// Safaricom rejects URLs containing words such as "mpesa", "safaricom" or
+// "query", so none of these paths may contain them.
 // ─────────────────────────────────────────────────────────────────────────────
-Route::prefix('api/billing/webhooks')
-    ->name('billing.webhooks.')
+Route::prefix('api/webhooks/mobile')
+    ->name('billing.webhooks.mobile.')
     ->group(function () {
-        Route::post('mpesa/callback',     [Api\WebhookController::class, 'mpesaCallback'])->name('mpesa.callback');
-        Route::post('mpesa/timeout',      [Api\WebhookController::class, 'mpesaTimeout'])->name('mpesa.timeout');
-        Route::post('mpesa/validation',   [Api\WebhookController::class, 'mpesaValidation'])->name('mpesa.validation');
-        Route::post('mpesa/confirmation', [Api\WebhookController::class, 'mpesaConfirmation'])->name('mpesa.confirmation');
+        Route::post('stk-callback', [Api\WebhookController::class, 'mpesaCallback'])->name('stk-callback');
+        Route::post('c2b/validate', [Api\WebhookController::class, 'mpesaValidation'])->name('c2b.validate');
+        Route::post('c2b/confirm',  [Api\WebhookController::class, 'mpesaConfirmation'])->name('c2b.confirm');
+        Route::post('b2c/result',   [Api\WebhookController::class, 'b2cResult'])->name('b2c.result');
+        Route::post('b2c/timeout',  [Api\WebhookController::class, 'b2cTimeout'])->name('b2c.timeout');
     });
 
 // ─────────────────────────────────────────────────────────────────────────────

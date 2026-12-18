@@ -207,10 +207,10 @@ Exclude the route from CSRF protection if it's in a `web` group.
 
 ## C2B validation
 
-The `mpesa/validation` webhook accepts every C2B payment. To reject some payments, for example ones with an unknown account number, register your own route at the same path, which takes precedence over the package's route. Alternatively, point `MPESA_C2B_VALIDATION_URL` at your own route:
+The `mpesa/validation` webhook accepts every C2B payment. To reject some payments, for example ones with an unknown account number, register your own route at the same path, which takes precedence over the package's route. Alternatively, point `MPESA_C2B_VALIDATION_URL` at your own route (keep words Safaricom rejects, such as *mpesa*, out of its path):
 
 ```php
-Route::post('api/billing/webhooks/mpesa/validation', function (Request $request) {
+Route::post('api/webhooks/mobile/c2b/validate', function (Request $request) {
     $known = Customer::where('account_no', $request->input('BillRefNumber'))->exists();
 
     return response()->json($known

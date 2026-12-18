@@ -43,7 +43,7 @@ A payment stays pending until Safaricom calls the callback URL. The usual causes
 
 - The callback URL isn't publicly reachable over HTTPS.
 - `MPESA_CALLBACK_URL` points somewhere else.
-- The customer ignored the prompt. In that case Safaricom calls the timeout URL, which doesn't change the transaction.
+- Safaricom's callback never arrived, for example because of a network problem. (A customer who cancels or ignores the prompt gets a *failed* callback, not a pending one.)
 
 Check `storage/logs/billing.log` to see which callbacks arrived. `POST /api/billing/transactions/{ref}/verify`, or **Verify** in the admin UI, asks Safaricom for the current status.
 

@@ -19,9 +19,8 @@ This page lists what Smart Billing doesn't do yet, or doesn't do safely yet, so 
 |---|---|
 | **C2B payments aren't credited.** Paybill/Till confirmations are matched by using `BillRefNumber` as the checkout id, which almost never matches a transaction. | Customers who pay through the M-Pesa menu instead of an STK prompt aren't credited automatically. Reconcile them from the `billing` log or the admin UI. |
 | **C2B validation accepts everything.** | You can add your own validation route ([Customization](./customization.md#c2b-validation)). |
-| **STK timeouts aren't recorded.** The timeout webhook is logged, but the transaction stays `pending`. | Use `verify` to check stuck transactions. Its result isn't saved either. |
-| **Refunds don't work.** The reversal reads Safaricom's certificate from a `certs/` folder inside the package, which isn't shipped, and its result is sent to the STK callback URL, which can't process it. | Pressing **Refund** in the admin UI fails. Reverse payments from the M-Pesa business portal for now. |
-| **Webhook URLs contain `mpesa`.** Safaricom rejects C2B URLs with words such as *mpesa*, *safaricom* or *query*. | Register routes without those words that point to the package's handlers ([Going Live](./going-live.md#safaricoms-url-keyword-rule)). |
+| **A missing callback leaves the payment `pending`.** If Safaricom's STK callback never arrives, nothing settles the transaction, and `verify` reports the status without saving it. | Check stuck transactions with **Verify** in the admin UI. |
+| **Refunds have no events.** A completed or failed refund updates the transaction but fires no event. | Check `meta.refund` on the transaction, or watch for `status` becoming `refunded`. |
 | **M-Pesa is the only driver.** Stripe and Flutterwave are placeholders that throw an exception; the other driver config entries have no driver. | Add your own ([Customization](./customization.md#payment-drivers)). |
 
 ## Subscriptions

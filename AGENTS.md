@@ -38,7 +38,7 @@ Guidance for AI coding agents and contributors working on this repository.
 
 ### Known state
 
-As of 2026-12-18 the package boots, every admin page renders, and the payment, renewal, trial and dunning flows are covered by the Pest suite in `tests/`. Still open, by decision or for later: nothing is charged at signup (the first period is free, and cancelling then resubscribing repeats it, trials included); C2B confirmations are mapped with `BillRefNumber` as the checkout id, so they rarely match a transaction; callback amounts are not compared with the transaction amount; webhooks are not verified; `docs/api.md` and `docs/customization.md` are empty. The API requires Laravel Sanctum, which the package does not declare as a dependency. Check `git log` before assuming any of these is still open.
+As of 2026-12-18 the package boots, every admin page renders, and the payment, renewal, trial and dunning flows are covered by the Pest suite in `tests/`. Still open, by decision or for later: nothing is charged at signup (the first period is free, and cancelling then resubscribing repeats it, trials included); refunds need `MPESA_CERT_PATH` and fire no events; webhook paths must not contain words Safaricom rejects (`WebhookRoutesTest` checks); C2B confirmations are mapped with `BillRefNumber` as the checkout id, so they rarely match a transaction; callback amounts are not compared with the transaction amount; webhooks are not verified; `docs/api.md` and `docs/customization.md` are empty. The API requires Laravel Sanctum, which the package does not declare as a dependency. Check `git log` before assuming any of these is still open.
 
 ## Build and test commands
 

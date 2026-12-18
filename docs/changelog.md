@@ -42,8 +42,24 @@ The Smart Billing package was developed to address the need for a robust, develo
 
 ## [Unreleased]
 
+### Breaking
+
+- **The M-Pesa webhook URLs moved**, because Safaricom rejects callback URLs that contain "mpesa". Update your `.env` and the URLs registered with Safaricom:
+
+  | Before | Now | Setting |
+  |---|---|---|
+  | `/api/billing/webhooks/mpesa/callback` | `/api/webhooks/mobile/stk-callback` | `MPESA_CALLBACK_URL` |
+  | `/api/billing/webhooks/mpesa/validation` | `/api/webhooks/mobile/c2b/validate` | `MPESA_C2B_VALIDATION_URL` |
+  | `/api/billing/webhooks/mpesa/confirmation` | `/api/webhooks/mobile/c2b/confirm` | `MPESA_C2B_CONFIRMATION_URL` |
+  | `/api/billing/webhooks/mpesa/timeout` | removed: STK Push reports timeouts through the callback | `MPESA_TIMEOUT_URL` (no longer read) |
+  | | `/api/webhooks/mobile/b2c/result` | `MPESA_B2C_RESULT_URL` (new) |
+  | | `/api/webhooks/mobile/b2c/timeout` | `MPESA_B2C_TIMEOUT_URL` (new) |
+
+  Route names changed from `billing.webhooks.mpesa.*` to `billing.webhooks.mobile.*`.
+
 ### Added
 
+- Refunds work: set `MPESA_CERT_PATH` (Safaricom's `.cer`), `MPESA_INITIATOR_NAME`, `MPESA_INITIATOR_PASSWORD` and the two B2C URLs. A refund stays pending until Safaricom's B2C result confirms it, then the transaction becomes `refunded`. The admin transaction page shows the refund's status.
 - Admin UI: light theme with a dark/light switch in the top bar. The starting theme comes from `billing.admin.theme` (`BILLING_DASHBOARD_THEME`: `system`, `dark` or `light`; `system` follows the OS) until the admin picks one, which is remembered in the browser (`localStorage` key `billing-admin-theme`).
 - The `Billing` facade now provides `initiate`, `handleCallback`, `verify`, `refund`, `subscribe`, `changePlan`, `cancel` and `resume`, which go through the payment and subscription services.
 - Plans can be given as a model, an id or a slug to `subscribeTo()`, `subscribedTo()`, `Billing::subscribe()` and `changePlan()` (`BillingPlan::resolve()`).
@@ -55,11 +71,11 @@ The Smart Billing package was developed to address the need for a robust, develo
 - A docs coverage test that fails when a route, setting, env variable, event or command is undocumented, or a docs link is broken.
 - `composer.json`: `homepage`, `support` links (issues, source, docs), a `suggest` for `laravel/sanctum`, and `composer test`.
 - `SECURITY.md`, `CODE_OF_CONDUCT.md`, GitHub issue and pull request templates, and a Going Live with M-Pesa guide (`docs/going-live.md`).
-- Known Limitations now lists that refunds don't work (the reversal certificate isn't shipped) and that Safaricom rejects C2B URLs containing `mpesa`.
 - `.gitattributes`: tests, `phpunit.xml`, `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md` are left out of the Composer download.
 
 ### Fixed
 
+- Refunds read the certificate from `MPESA_CERT_PATH` instead of a `certs/` folder the package never shipped, send their result to the new B2C URL instead of the STK callback, use Daraja's `Initiator` field, and are refused for payments that aren't completed, for more than the payment, or while another refund is pending. Missing settings give a clear message instead of an error. A transaction is no longer marked `refunded` before Safaricom confirms it.
 - Callbacks are matched to their own transaction only (a failed callback could mark another customer's payment failed) and are processed once: retried callbacks no longer renew a subscription twice, and a late failure can't undo a completed payment.
 - Renewals, dunning retries and `charge()` send a phone number to M-Pesa; they used to fail with "Undefined array key".
 - Dunning retries run on schedule under Carbon 3, and `last_failed_at` is read as a date.
