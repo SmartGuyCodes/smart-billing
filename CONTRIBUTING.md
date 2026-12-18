@@ -40,6 +40,32 @@ php artisan billing:install
 
 Use Daraja **sandbox** credentials, and a tunnel such as ngrok so Safaricom can reach your callback URL.
 
+## Project layout
+
+```
+src/
+├── BillingServiceProvider.php   # config, routes, views, migrations, commands
+├── Concerns/Billable.php        # trait for the app's billable models
+├── Contracts/PaymentDriver.php  # interface every payment driver implements
+├── Drivers/MpesaDriver.php      # Safaricom Daraja: STK Push, status, callbacks, reversal
+├── Facades/Billing.php
+├── Services/                    # BillingManager, PaymentService, SubscriptionService, DunningService
+├── Models/                      # plans, subscriptions, transactions, invoices, payment methods
+├── Http/Controllers/            # Admin UI, REST API and webhook handlers
+├── Events/                      # one class per event
+├── Notifications/               # renewal reminder
+├── Console/Commands/            # billing:install, renewals, dunning, reminders
+└── Support/                     # PaymentResult, ReferenceGenerator
+config/billing.php
+database/migrations/             # one migration, six tables
+resources/views/admin/           # admin UI (Blade, inline CSS)
+routes/api.php, routes/web.php
+docs/                            # user documentation, checked by tests/Feature/DocsCoverageTest.php
+tests/                           # Pest + Orchestra Testbench
+```
+
+Business logic belongs in `src/Services`; controllers validate, delegate and respond.
+
 ## Making a change
 
 1. Branch from `main`: `git checkout -b fix/short-description`.

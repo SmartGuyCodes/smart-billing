@@ -53,6 +53,8 @@ The Smart Billing package was developed to address the need for a robust, develo
 - Documentation: an HTTP API reference (`docs/api.md`) and a customization guide (`docs/customization.md`).
 - Documentation: a Known Limitations page (`docs/known-limitations.md`), and a full settings reference in `docs/configuration.md`.
 - A docs coverage test that fails when a route, setting, env variable, event or command is undocumented, or a docs link is broken.
+- `composer.json`: `homepage`, `support` links (issues, source, docs), a `suggest` for `laravel/sanctum`, and `composer test`.
+- `.gitattributes`: tests, `phpunit.xml`, `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md` are left out of the Composer download.
 
 ### Fixed
 
@@ -75,6 +77,8 @@ The Smart Billing package was developed to address the need for a robust, develo
 
 ### Changed
 
+- The README is a short overview with a quickstart; the detail lives in `docs/`.
+- `composer.lock` is no longer committed (apps that install the package ignore it).
 - A plan's trial is now the subscription's first period (`current_period_end` is the trial end), so the first charge falls on the day the trial ends.
 - `docs/configuration.md`: the example `BILLING_DASHBOARD_MIDDLEWARE` now keeps `billing.admin` (the old example let any signed-in user into the admin UI), `MPESA_TYPE` takes `paybill` or `till`, and the PayPal and Flutterwave variable names match the config (`PAYPAL_SECRET`, `FLW_SECRET_HASH`).
 

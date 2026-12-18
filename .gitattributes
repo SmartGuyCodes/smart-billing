@@ -1,0 +1,12 @@
+# Normalize line endings
+* text=auto eol=lf
+
+# Leave development files out of the package that Composer downloads
+/.gitattributes   export-ignore
+/.gitignore       export-ignore
+/.claude          export-ignore
+/tests            export-ignore
+/phpunit.xml      export-ignore
+/AGENTS.md        export-ignore
+/CLAUDE.md        export-ignore
+/CONTRIBUTING.md  export-ignore

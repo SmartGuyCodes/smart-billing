@@ -4,6 +4,12 @@
     "type": "library",
     "keywords": ["laravel", "mpesa", "billing", "saas", "kenya", "payments", "subscriptions"],
     "license": "MIT",
+    "homepage": "https://github.com/SmartGuyCodes/smart-billing",
+    "support": {
+        "issues": "https://github.com/SmartGuyCodes/smart-billing/issues",
+        "source": "https://github.com/SmartGuyCodes/smart-billing",
+        "docs": "https://github.com/SmartGuyCodes/smart-billing/tree/main/docs"
+    },
     "authors": [
         {
             "name": "SmartGuyCodes",
@@ -22,6 +28,9 @@
         "orchestra/testbench": "^9.0",
         "pestphp/pest": "^3.0",
         "pestphp/pest-plugin-laravel": "^3.0"
+    },
+    "suggest": {
+        "laravel/sanctum": "Required for the REST API routes (auth:sanctum)"
     },
     "autoload": {
         "psr-4": {
@@ -42,6 +51,9 @@
                 "Billing": "SmartGuyCodes\\Billing\\Facades\\Billing"
             }
         }
+    },
+    "scripts": {
+        "test": "pest"
     },
     "config": {
         "sort-packages": true,
