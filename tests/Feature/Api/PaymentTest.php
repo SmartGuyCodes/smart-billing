@@ -79,3 +79,28 @@ it('still requires an amount for a plain payment', function () {
 
     expect((float) $this->driver->payloads[0]['amount'])->toBe(250.0);
 });
+
+it('always records API payments as income', function () {
+    $this->actingAs($this->user, 'sanctum')
+        ->postJson(route('billing.api.pay'), pay(['amount' => 100, 'transaction_type' => 'expense']))
+        ->assertOk();
+
+    expect($this->user->billingTransactions()->value('transaction_type'))->toBe('income');
+});
+
+it('rejects a driver that is not set up', function (string $driver) {
+    $this->actingAs($this->user, 'sanctum')
+        ->postJson(route('billing.api.pay'), pay(['amount' => 100, 'driver' => $driver]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['driver' => 'This payment method is not available.']);
+
+    expect($this->driver->payloads)->toBeEmpty();
+})->with(['stripe', 'flutterwave', 'nonsense']);
+
+it('accepts a driver that is set up', function () {
+    $this->actingAs($this->user, 'sanctum')
+        ->postJson(route('billing.api.pay'), pay(['amount' => 100, 'driver' => 'mpesa']))
+        ->assertOk();
+
+    expect($this->driver->payloads)->toHaveCount(1);
+});

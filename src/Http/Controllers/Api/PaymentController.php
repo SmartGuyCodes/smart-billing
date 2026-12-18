@@ -17,13 +17,16 @@ class PaymentController extends Controller
      *
      * Body:
      * {
-     *   "amount": 999,
+     *   "amount": 999,                // required unless paying an invoice or subscription
      *   "account_number": "0712345678",
      *   "account_type": "mobile",
-     *   "transaction_type": "income",
      *   "description": "Starter Plan - April 2025",
-     *   "driver": "mpesa"            // optional
+     *   "driver": "mpesa",            // optional; must be a driver that is set up
+     *   "invoice_id": 7,              // optional; the amount becomes the invoice total
+     *   "subscription_id": 3          // optional; the amount becomes the plan price
      * }
+     *
+     * Payments through the API are always recorded as income.
      */
     public function initiate(Request $request): JsonResponse
     {
@@ -31,13 +34,22 @@ class PaymentController extends Controller
             'amount'           => 'required_without_all:subscription_id,invoice_id|numeric|min:1',
             'account_number'   => 'required|string',
             'account_type'     => 'required|in:mobile,bank,card',
-            'transaction_type' => 'required|in:income,expense',
             'description'      => 'nullable|string|max:255',
-            'driver'           => 'nullable|string',
+            'driver'           => ['nullable', 'string', function (string $attribute, mixed $value, \Closure $fail) {
+                try {
+                    app('billing')->driver($value);
+                } catch (\Throwable) {
+                    $fail('This payment method is not available.');
+                }
+            }],
             'client_no'        => 'nullable|string',
             'subscription_id'  => 'nullable|integer',
             'invoice_id'       => 'nullable|integer',
         ]);
+
+        // A customer paying through the API is always income; an expense
+        // is not something the payer gets to record.
+        $validated['transaction_type'] = 'income';
 
         $user = $request->user();
 
