@@ -44,21 +44,27 @@ class SubscriptionController extends Controller
 
     public function subscribe(Request $request): JsonResponse
     {
+        // The trial length comes from the plan only: a client-supplied
+        // trial_days would let any user grant themselves free service.
         $validated = $request->validate([
-            'plan'       => 'required|string',
-            'trial_days' => 'nullable|integer|min:0',
+            'plan' => 'required|string',
         ]);
 
-        $plan = BillingPlan::where('slug', $validated['plan'])
-            ->orWhere('id', $validated['plan'])
-            ->active()
+        $key = $validated['plan'];
+
+        // Only compare id with numeric input: PostgreSQL rejects comparing a
+        // bigint with 'starter', and MySQL would coerce '1abc' to 1.
+        $plan = BillingPlan::active()
+            ->where(function ($query) use ($key) {
+                $query->where('slug', $key);
+
+                if (ctype_digit($key)) {
+                    $query->orWhere('id', (int) $key);
+                }
+            })
             ->firstOrFail();
 
-        $subscription = $this->service->subscribe(
-            $request->user(),
-            $plan,
-            ['trial_days' => $validated['trial_days'] ?? null]
-        );
+        $subscription = $this->service->subscribe($request->user(), $plan);
 
         return response()->json([
             'message'      => 'Subscribed successfully.',
