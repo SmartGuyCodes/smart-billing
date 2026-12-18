@@ -1,5 +1,6 @@
 # Smart Billing
 
+[![Tests](https://github.com/SmartGuyCodes/smart-billing/actions/workflows/tests.yml/badge.svg)](https://github.com/SmartGuyCodes/smart-billing/actions/workflows/tests.yml)
 [![Latest version](https://img.shields.io/packagist/v/smartguycodes/billing)](https://packagist.org/packages/smartguycodes/billing)
 [![Downloads](https://img.shields.io/packagist/dt/smartguycodes/billing)](https://packagist.org/packages/smartguycodes/billing)
 ![PHP](https://img.shields.io/badge/PHP-%5E8.3-777BB4?logo=php&logoColor=white)

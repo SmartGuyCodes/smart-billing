@@ -72,7 +72,7 @@ Business logic belongs in `src/Services`; controllers validate, delegate and res
 
 1. Branch from `main`: `git checkout -b fix/short-description`.
 2. Make the change, with a test (see below).
-3. Run `vendor/bin/pest` and make sure everything passes.
+3. Run `vendor/bin/pest` and make sure everything passes. GitHub Actions runs the same suite on PHP 8.3 and 8.4 against Laravel 11 and 12 for every pull request.
 4. Update the docs when behaviour changes: `README.md`, the relevant page in `docs/`, and an entry under **Unreleased** in `docs/changelog.md`. `tests/Feature/DocsCoverageTest.php` fails if a new route, config key, env variable, event or command isn't documented, a docs page isn't linked from `docs/index.md`, or a docs link is broken. If you fix something listed in `docs/known-limitations.md`, remove it from that page.
 5. Open a pull request against `main` that explains what changed and why, and how you tested it.
 

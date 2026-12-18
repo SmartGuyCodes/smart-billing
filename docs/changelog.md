@@ -71,6 +71,7 @@ The Smart Billing package was developed to address the need for a robust, develo
 - A docs coverage test that fails when a route, setting, env variable, event or command is undocumented, or a docs link is broken.
 - `composer.json`: `homepage`, `support` links (issues, source, docs), a `suggest` for `laravel/sanctum`, and `composer test`.
 - `SECURITY.md`, `CODE_OF_CONDUCT.md`, GitHub issue and pull request templates, and a Going Live with M-Pesa guide (`docs/going-live.md`).
+- A GitHub Actions workflow that runs the tests on PHP 8.3 and 8.4 against Laravel 11 and 12, and a tests badge in the README. The dev dependency on Orchestra Testbench now allows `^10.0` (Laravel 12).
 - `.gitattributes`: tests, `phpunit.xml`, `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md` are left out of the Composer download.
 
 ### Fixed
